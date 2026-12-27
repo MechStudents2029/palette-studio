@@ -1,0 +1,29 @@
+:root {
+  --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --bg: #f6f4ef;
+  --surface: #fbfaf7;
+  --surface-2: #eeece5;
+  --ink: #1b1a17;
+  --ink-2: #4a4740;
+  --ink-3: #625e55;
+  --hairline: rgba(27, 26, 23, 0.14);
+  --hairline-strong: rgba(27, 26, 23, 0.3);
+  --accent: #8a3b12;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #121211;
+  --surface: #1a1a18;
+  --surface-2: #232320;
+  --ink: #ece9e1;
+  --ink-2: #b5b1a6;
+  --ink-3: #97938a;
+  --hairline: rgba(236, 233, 225, 0.12);
+  --hairline-strong: rgba(236, 233, 225, 0.26);
+  --accent: #f0a36b;
+  color-scheme: dark;
+}
