@@ -12,6 +12,17 @@
   --hairline: rgba(27, 26, 23, 0.14);
   --hairline-strong: rgba(27, 26, 23, 0.3);
   --accent: #8a3b12;
+  --focus: #1d4ed8;
+  --warn: #9a3412;
+  --shadow: 0 1px 0 rgba(27, 26, 23, 0.03), 0 14px 36px -26px rgba(27, 26, 23, 0.4);
+
+  --lvl-aaa: #1f5f3a;
+  --lvl-aa: #b9dcc2;
+  --lvl-large: #f3e2b3;
+  --lvl-fail: #f1eeea;
+  --lvl-ink-strong: #ffffff;
+  --lvl-ink-aa: #12301d;
+  --lvl-ink: #1b1a17;
   color-scheme: light;
 }
 
@@ -25,5 +36,16 @@
   --hairline: rgba(236, 233, 225, 0.12);
   --hairline-strong: rgba(236, 233, 225, 0.26);
   --accent: #f0a36b;
+  --focus: #8fb4ff;
+  --warn: #f0a36b;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -26px rgba(0, 0, 0, 0.9);
+
+  --lvl-aaa: #2f7d4f;
+  --lvl-aa: #2a4a36;
+  --lvl-large: #4a3f22;
+  --lvl-fail: #232320;
+  --lvl-ink-strong: #f4f2ec;
+  --lvl-ink-aa: #e6f4ea;
+  --lvl-ink: #ece9e1;
   color-scheme: dark;
 }
