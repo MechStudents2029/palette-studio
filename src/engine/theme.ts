@@ -97,9 +97,12 @@ export function buildThemeTokens(
   const lInkMuted = stepRgb(neutral, 700);
   const lBorder = stepRgb(neutral, 200);
   const lBorderStrong = stepRgb(neutral, 300);
-  const lAccent = stepRgb(ramp, 600);
-  const lAccentHover = stepRgb(ramp, 700);
-  const lAccentInkPick = bestInkOn(lAccent);
+  const lAccent600 = stepRgb(ramp, 600);
+  const lPick600 = bestInkOn(lAccent600);
+  const useStep700 = lPick600.contrast < 4.5;
+  const lAccent = useStep700 ? stepRgb(ramp, 700) : lAccent600;
+  const lAccentHover = useStep700 ? stepRgb(ramp, 800) : stepRgb(ramp, 700);
+  const lAccentInkPick = useStep700 ? bestInkOn(lAccent) : lPick600;
   const lAccentSoft = stepRgb(ramp, 100);
   const lAccentSoftInk = stepRgb(ramp, 900);
 

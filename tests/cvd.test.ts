@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { linearToSrgb, srgbToLinear, type RGB } from "../src/engine/color";
+import { deltaEOK, linearToSrgb, srgbToLinear, srgbToOklab, type RGB } from "../src/engine/color";
+import { relativeLuminance } from "../src/engine/contrast";
 import {
   CVD_TYPES,
   cvdMatrix,
@@ -57,11 +58,10 @@ describe("CVD simulation (Machado 2009 + achromatopsia)", () => {
   });
 
   it("matches published Machado 2009 full-dichromacy reference values on pure primaries", () => {
-    // Pure red (1, 0, 0) in linear light is still (1, 0, 0), so output linear channels equal col 0
     const redProtan = simulateCvd({ r: 1, g: 0, b: 0 }, "protan", 1);
     expect(srgbToLinear(redProtan.r)).toBeCloseTo(0.152286, 5);
     expect(srgbToLinear(redProtan.g)).toBeCloseTo(0.114503, 5);
-    expect(srgbToLinear(redProtan.b)).toBeCloseTo(0, 5); // -0.003882 clamped to 0
+    expect(srgbToLinear(redProtan.b)).toBeCloseTo(0, 5);
 
     const redDeutan = simulateCvd({ r: 1, g: 0, b: 0 }, "deutan", 1);
     expect(srgbToLinear(redDeutan.r)).toBeCloseTo(0.367322, 5);
@@ -78,15 +78,42 @@ describe("CVD simulation (Machado 2009 + achromatopsia)", () => {
     expect(srgbToLinear(greenTritan.b)).toBeCloseTo(0.691367, 5);
   });
 
-  it("computes achromatopsia in linear light using Rec. 709 luminance weights", () => {
-    const c: RGB = { r: 0.8, g: 0.3, b: 0.1 };
-    const expectedY =
-      0.2126 * srgbToLinear(c.r) + 0.7152 * srgbToLinear(c.g) + 0.0722 * srgbToLinear(c.b);
-    const expectedGamma = linearToSrgb(expectedY);
-    const out = simulateCvd(c, "achromatopsia", 1);
-    expect(out.r).toBeCloseTo(expectedGamma, 6);
-    expect(out.g).toBeCloseTo(expectedGamma, 6);
-    expect(out.b).toBeCloseTo(expectedGamma, 6);
+  it("computes achromatopsia in linear light and preserves WCAG relative luminance", () => {
+    for (const c of SAMPLES) {
+      const expectedY =
+        0.2126 * srgbToLinear(c.r) + 0.7152 * srgbToLinear(c.g) + 0.0722 * srgbToLinear(c.b);
+      const expectedGamma = linearToSrgb(expectedY);
+      const out = simulateCvd(c, "achromatopsia", 1);
+      expect(out.r).toBeCloseTo(expectedGamma, 6);
+      expect(out.g).toBeCloseTo(expectedGamma, 6);
+      expect(out.b).toBeCloseTo(expectedGamma, 6);
+      expect(relativeLuminance(out)).toBeCloseTo(relativeLuminance(c), 5);
+    }
+  });
+
+  it("collapses perceptual distance along each deficiency's confusion axis", () => {
+    const red: RGB = { r: 0.85, g: 0.2, b: 0.15 };
+    const green: RGB = { r: 0.2, g: 0.65, b: 0.25 };
+    const normalRG = deltaEOK(srgbToOklab(red), srgbToOklab(green));
+    const deutanRG = deltaEOK(
+      srgbToOklab(simulateCvd(red, "deutan", 1)),
+      srgbToOklab(simulateCvd(green, "deutan", 1)),
+    );
+    const protanRG = deltaEOK(
+      srgbToOklab(simulateCvd(red, "protan", 1)),
+      srgbToOklab(simulateCvd(green, "protan", 1)),
+    );
+    expect(deutanRG).toBeLessThan(normalRG * 0.55);
+    expect(protanRG).toBeLessThan(normalRG * 0.65);
+
+    const blue: RGB = { r: 0.2, g: 0.45, b: 0.9 };
+    const teal: RGB = { r: 0.2, g: 0.55, b: 0.55 };
+    const normalBT = deltaEOK(srgbToOklab(blue), srgbToOklab(teal));
+    const tritanBT = deltaEOK(
+      srgbToOklab(simulateCvd(blue, "tritan", 1)),
+      srgbToOklab(simulateCvd(teal, "tritan", 1)),
+    );
+    expect(tritanBT).toBeLessThan(normalBT * 0.5);
   });
 
   it("interpolates smoothly between 0.1 severity steps and clamps out-of-range severity", () => {
