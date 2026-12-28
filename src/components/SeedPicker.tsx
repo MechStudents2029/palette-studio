@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { formatHex, formatOklch, oklchToSrgb, parseHex, srgbToOklch, type OKLCH } from "../engine/color";
+import { CVD_META, simulateCvd, type CvdType } from "../engine/cvd";
 import { gamutMapOklch, inGamutOklch } from "../engine/gamut";
 
 export interface SeedPreset { name: string; hex: string }
@@ -14,6 +15,8 @@ export const SEED_PRESETS: SeedPreset[] = [
   { name: "Magenta", hex: "#c8378f" },
   { name: "Graphite", hex: "#6b7280" },
 ];
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 function Slider(props: {
   label: string;
@@ -63,10 +66,18 @@ function axisGradient(seed: OKLCH, axis: "L" | "C" | "h", n = 12): string {
   return `linear-gradient(90deg, ${stops.join(", ")})`;
 }
 
-export default function SeedPicker(props: { seed: OKLCH; onSeed: (s: OKLCH) => void }) {
-  const { seed, onSeed } = props;
+export default function SeedPicker(props: {
+  seed: OKLCH;
+  onSeed: (s: OKLCH) => void;
+  cvd?: CvdType;
+  severity?: number;
+}) {
+  const { seed, onSeed, cvd = "none", severity = 1 } = props;
   const hexId = useId();
-  const shown = formatHex(gamutMapOklch(seed).rgb);
+  const mappedRgb = gamutMapOklch(seed).rgb;
+  const shown = formatHex(mappedRgb);
+  const simHex = cvd !== "none" && severity > 0 ? formatHex(simulateCvd(mappedRgb, cvd, severity)) : null;
+
   const [hexText, setHexText] = useState(shown);
   const [hexError, setHexError] = useState(false);
 
@@ -86,8 +97,32 @@ export default function SeedPicker(props: { seed: OKLCH; onSeed: (s: OKLCH) => v
     onSeed(srgbToOklch(parsed.rgb));
   };
 
+  const handlePadKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const mult = e.shiftKey ? 5 : 1;
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      onSeed({ ...seed, L: clamp(seed.L + 0.01 * mult, 0, 1) });
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      onSeed({ ...seed, L: clamp(seed.L - 0.01 * mult, 0, 1) });
+    } else if (e.key === "ArrowRight" && !e.altKey) {
+      e.preventDefault();
+      onSeed({ ...seed, h: (seed.h + 2 * mult) % 360 });
+    } else if (e.key === "ArrowLeft" && !e.altKey) {
+      e.preventDefault();
+      onSeed({ ...seed, h: (seed.h - 2 * mult + 360) % 360 });
+    } else if (e.key === "]" || (e.key === "ArrowRight" && e.altKey)) {
+      e.preventDefault();
+      onSeed({ ...seed, C: clamp(seed.C + 0.005 * mult, 0, 0.37) });
+    } else if (e.key === "[" || (e.key === "ArrowLeft" && e.altKey)) {
+      e.preventDefault();
+      onSeed({ ...seed, C: clamp(seed.C - 0.005 * mult, 0, 0.37) });
+    }
+  };
+
   const inGamut = inGamutOklch(seed);
   const raw = oklchToSrgb(seed);
+  const ink = seed.L > 0.62 ? "#111" : "#fff";
 
   return (
     <section className="panel seed" aria-labelledby="seed-title">
@@ -96,9 +131,28 @@ export default function SeedPicker(props: { seed: OKLCH; onSeed: (s: OKLCH) => v
         <span className="panel-note">OKLCH</span>
       </header>
 
-      <div className="seed-preview" style={{ background: shown }}>
-        <span className="seed-preview-hex" style={{ color: seed.L > 0.62 ? "#111" : "#fff" }}>{shown}</span>
+      <div
+        className="seed-preview"
+        style={{ background: shown, color: ink }}
+        tabIndex={0}
+        role="group"
+        aria-label="Seed color pad. Arrow up and down nudge lightness, arrow left and right nudge hue, brackets nudge chroma. Hold Shift for larger steps."
+        onKeyDown={handlePadKeyDown}
+      >
+        <span className="seed-preview-hex">{shown}</span>
+        {simHex && (
+          <span
+            className="seed-sim-badge"
+            style={{ background: simHex, color: seed.L > 0.62 ? "#111" : "#fff" }}
+            title={`Simulated under ${CVD_META[cvd].label}`}
+          >
+            {CVD_META[cvd].shortLabel} {simHex}
+          </span>
+        )}
       </div>
+      <p className="seed-kbd-hint">
+        Focus swatch: <kbd>↑</kbd><kbd>↓</kbd> L · <kbd>←</kbd><kbd>→</kbd> H · <kbd>[</kbd><kbd>]</kbd> C · <kbd>Shift</kbd> ×5
+      </p>
       <p className="seed-css"><code>{formatOklch(seed)}</code></p>
       <p className={`seed-gamut ${inGamut ? "is-in" : "is-out"}`}>
         {inGamut
@@ -108,41 +162,39 @@ export default function SeedPicker(props: { seed: OKLCH; onSeed: (s: OKLCH) => v
 
       <Slider label="Lightness" symbol="L" min={0} max={1} step={0.001} value={seed.L} display={`${(seed.L * 100).toFixed(1)}%`} onChange={(L) => onSeed({ ...seed, L })} track={axisGradient(seed, "L")} />
       <Slider label="Chroma" symbol="C" min={0} max={0.37} step={0.001} value={Math.min(seed.C, 0.37)} display={seed.C.toFixed(3)} onChange={(C) => onSeed({ ...seed, C })} track={axisGradient(seed, "C")} />
-      <Slider label="Hue" symbol="h" min={0} max={360} step={0.5} value={seed.h} display={`${seed.h.toFixed(1)}°`} onChange={(h) => onSeed({ ...seed, h })} track={axisGradient({ ...seed, C: Math.max(seed.C, 0.08) }, "h")} />
+      <Slider label="Hue" symbol="h" min={0} max={359.9} step={0.1} value={seed.h} display={`${seed.h.toFixed(1)}°`} onChange={(h) => onSeed({ ...seed, h })} track={axisGradient(seed, "h", 18)} disabled={seed.C < 1e-4} />
 
       <div className="hex-field">
         <label htmlFor={hexId}>Hex</label>
         <input
           id={hexId}
           type="text"
-          inputMode="text"
+          value={hexText}
           spellCheck={false}
           autoComplete="off"
-          value={hexText}
           aria-invalid={hexError}
-          aria-describedby={`${hexId}-hint`}
           onChange={(e) => commitHex(e.target.value)}
-          onBlur={() => { if (hexError || !parseHex(hexText)) { setHexText(shown); setHexError(false); } }}
         />
-        <span id={`${hexId}-hint`} className={hexError ? "hint error" : "hint"}>
-          {hexError ? "Not a hex color. Use #rgb or #rrggbb." : "#rgb, #rrggbb"}
+        <span className={`hint ${hexError ? "error" : ""}`}>
+          {hexError ? "Expected #rgb or #rrggbb" : "Converts through linear sRGB → OKLab"}
         </span>
       </div>
 
       <fieldset className="presets">
-        <legend>Start from</legend>
+        <legend>Presets</legend>
         <div className="preset-row">
           {SEED_PRESETS.map((p) => (
             <button
-              key={p.hex}
+              key={p.name}
               type="button"
               className="preset"
-              onClick={() => onSeed(srgbToOklch(parseHex(p.hex)!.rgb))}
-              aria-label={`${p.name}, ${p.hex}`}
-              title={`${p.name} ${p.hex}`}
+              onClick={() => {
+                const parsed = parseHex(p.hex);
+                if (parsed) onSeed(srgbToOklch(parsed.rgb));
+              }}
             >
               <span className="preset-chip" style={{ background: p.hex }} aria-hidden="true" />
-              <span className="preset-name">{p.name}</span>
+              <span>{p.name}</span>
             </button>
           ))}
         </div>
