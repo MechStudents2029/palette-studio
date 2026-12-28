@@ -8,25 +8,36 @@ Median of 5 runs. Inputs cycle through 4,096 deterministic random colors.
 
 | operation | ops/sec | ns/op |
 |---|---|---|
-| sRGB -> OKLab | 7,533,589 | 132.7 |
-| OKLab -> sRGB | 3,927,135 | 254.6 |
-| sRGB -> OKLCH | 3,720,213 | 268.8 |
-| OKLCH -> sRGB | 6,112,558 | 163.6 |
-| sRGB -> Display P3 | 6,664,330 | 150.1 |
-| Display P3 -> sRGB | 7,822,491 | 127.8 |
-| gamut check (OKLCH, sRGB) | 6,438,228 | 155.3 |
-| WCAG contrast ratio | 6,490,551 | 154.1 |
-| APCA Lc | 884,255 | 1130.9 |
-| parseHex + formatHex | 615,351 | 1625.1 |
+| sRGB -> OKLab | 6,761,232 | 147.9 |
+| OKLab -> sRGB | 4,203,609 | 237.9 |
+| sRGB -> OKLCH | 5,166,540 | 193.6 |
+| OKLCH -> sRGB | 4,784,029 | 209.0 |
+| sRGB -> Display P3 | 7,265,830 | 137.6 |
+| Display P3 -> sRGB | 7,675,156 | 130.3 |
+| gamut check (OKLCH, sRGB) | 7,951,080 | 125.8 |
+| WCAG contrast ratio | 4,316,308 | 231.7 |
+| APCA Lc | 813,215 | 1229.7 |
+| parseHex + formatHex | 530,915 | 1883.5 |
 
 ## Gamut mapping and palette throughput
 
 | operation | ops/sec | ns/op |
 |---|---|---|
-| CSS Color 4 gamut map, sRGB (4002/4096 samples out of gamut) | 270,779 | 3693.0 |
-| CSS Color 4 gamut map, Display P3 | 256,032 | 3905.8 |
-| 11-step ramp (generateRamp) | 12,388 | 80722.9 |
-| 11 x 11 contrast matrix (WCAG + APCA) | 5,784 | 172898.6 |
+| CSS Color 4 gamut map, sRGB (4002/4096 samples out of gamut) | 208,040 | 4806.8 |
+| CSS Color 4 gamut map, Display P3 | 222,650 | 4491.4 |
+| 11-step ramp (generateRamp) | 10,819 | 92427.5 |
+| 11 x 11 contrast matrix (WCAG + APCA) | 5,345 | 187084.6 |
+
+## CVD simulation and theme token throughput
+
+| operation | ops/sec | ns/op |
+|---|---|---|
+| simulateCvd (protan, severity 1.0) | 6,128,031 | 163.2 |
+| simulateCvd (deutan, interpolated 0.65) | 5,054,035 | 197.9 |
+| simulateCvd (tritan, severity 1.0) | 4,975,310 | 201.0 |
+| simulateCvd (achromatopsia, severity 1.0) | 5,473,657 | 182.7 |
+| buildThemeTokens (light + dark, normal) | 2,632 | 379923.6 |
+| buildThemeTokens (light + dark, deutan 1.0) | 2,435 | 410593.8 |
 
 Mean binary-search iterations per gamut map over the 4096 high-chroma samples: 10.04 (4002 were out of gamut).
 
@@ -50,7 +61,7 @@ Lightness change from mapping: max |ΔL| 0.0194. deltaEOK from the requested col
 
 | file | raw (bytes) | gzip (bytes) |
 |---|---|---|
-| index-DCyvpMci.js | 237145 | 74173 |
-| index-DtaR5H16.css | 11074 | 3069 |
+| index-B7G3dGB5.js | 254932 | 80014 |
+| index-vhJwKHZ4.css | 19428 | 4507 |
 
-Total JS: 237145 bytes raw, 74173 bytes gzip. Total CSS: 11074 bytes raw, 3069 bytes gzip.
+Total JS: 254932 bytes raw, 80014 bytes gzip. Total CSS: 19428 bytes raw, 4507 bytes gzip.

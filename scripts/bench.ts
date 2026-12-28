@@ -20,7 +20,9 @@ import {
 } from "../src/engine/color";
 import { apcaContrast, wcagContrast } from "../src/engine/contrast";
 import { gamutMapOklch, inGamutOklch } from "../src/engine/gamut";
+import { simulateCvd } from "../src/engine/cvd";
 import { contrastMatrix, generateRamp } from "../src/engine/palette";
+import { buildThemeTokens } from "../src/engine/theme";
 
 const out: string[] = [];
 const log = (s = "") => {
@@ -97,6 +99,18 @@ measure("CSS Color 4 gamut map, Display P3", 500_000, (i) => gamutMapOklch(wild[
 measure("11-step ramp (generateRamp)", 100_000, (i) => generateRamp(oklchs[i % SAMPLE]!).colors[5]!.oklch.L);
 const ramps = oklchs.slice(0, 256).map((c) => generateRamp(c));
 measure("11 x 11 contrast matrix (WCAG + APCA)", 50_000, (i) => contrastMatrix(ramps[i % ramps.length]!)[0]![10]!.wcag);
+
+log();
+log("## CVD simulation and theme token throughput");
+log();
+log("| operation | ops/sec | ns/op |");
+log("|---|---|---|");
+measure("simulateCvd (protan, severity 1.0)", N, (i) => simulateCvd(colors[i % SAMPLE]!, "protan", 1).r);
+measure("simulateCvd (deutan, interpolated 0.65)", N, (i) => simulateCvd(colors[i % SAMPLE]!, "deutan", 0.65).g);
+measure("simulateCvd (tritan, severity 1.0)", N, (i) => simulateCvd(colors[i % SAMPLE]!, "tritan", 1).b);
+measure("simulateCvd (achromatopsia, severity 1.0)", N, (i) => simulateCvd(colors[i % SAMPLE]!, "achromatopsia", 1).r);
+measure("buildThemeTokens (light + dark, normal)", 10_000, (i) => buildThemeTokens(ramps[i % ramps.length]!, "none", 1).light.bodyContrast);
+measure("buildThemeTokens (light + dark, deutan 1.0)", 10_000, (i) => buildThemeTokens(ramps[i % ramps.length]!, "deutan", 1).dark.accentContrast);
 
 let totalIterations = 0;
 let mapped = 0;
