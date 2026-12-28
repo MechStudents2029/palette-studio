@@ -1,18 +1,31 @@
 import { useState } from "react";
-import { formatOklch } from "../engine/color";
-import type { Ramp } from "../engine/palette";
+import { formatHex, formatOklch } from "../engine/color";
 import { wcagLevel } from "../engine/contrast";
+import { CVD_META, simulateCvd, type CvdType } from "../engine/cvd";
+import type { Ramp } from "../engine/palette";
 
 const fmtRatio = (r: number) => `${r.toFixed(2)}:1`;
 const fmtLc = (lc: number) => (Math.abs(lc) < 0.05 ? "0.0" : lc.toFixed(1));
 
-export default function RampStrip(props: { ramp: Ramp; nearest: number }) {
-  const { ramp, nearest } = props;
+export default function RampStrip(props: {
+  ramp: Ramp;
+  nearest: number;
+  cvd?: CvdType;
+  severity?: number;
+}) {
+  const { ramp, nearest, cvd = "none", severity = 1 } = props;
   const [selected, setSelected] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+
   const active = selected ?? nearest;
+  const inspected = hovered ?? active;
   const c = ramp.colors[active]!;
+  const h = ramp.colors[inspected]!;
   const white = wcagLevel(c.wcagOnWhite);
   const black = wcagLevel(c.wcagOnBlack);
+
+  const cvdActive = cvd !== "none" && severity > 0;
+  const hSimHex = cvdActive ? formatHex(simulateCvd(h.rgb, cvd, severity)) : null;
 
   return (
     <section className="panel ramp" aria-labelledby="ramp-title">
@@ -21,19 +34,50 @@ export default function RampStrip(props: { ramp: Ramp; nearest: number }) {
         <span className="panel-note">11 steps · hue {ramp.hue.toFixed(1)}° · peak C {ramp.peakChroma.toFixed(3)}</span>
       </header>
 
-      <div className="ramp-strip" role="group" aria-label="Ramp steps">
+      {/* Live hover / focus inspector */}
+      <div className={`inspector-bar ${hovered !== null ? "is-hovering" : ""}`} aria-live="polite">
+        <div className="inspector-chips">
+          <span className="inspector-chip" style={{ background: h.hex }} aria-hidden="true" />
+          {hSimHex && (
+            <span className="inspector-chip" style={{ background: hSimHex }} aria-hidden="true" />
+          )}
+        </div>
+        <span className="inspector-step">
+          {hovered !== null ? "Hover" : "Pinned"} <strong>{h.step}</strong>
+        </span>
+        <code className="inspector-val">{h.hex}{hSimHex ? ` → ${hSimHex}` : ""}</code>
+        <code className="inspector-val">
+          L {h.oklch.L.toFixed(3)} · C {h.oklch.C.toFixed(3)} · h {h.oklch.h.toFixed(1)}°
+        </code>
+        <span className="inspector-contrast">
+          W <strong>{h.wcagOnWhite.toFixed(1)}:1</strong> · B <strong>{h.wcagOnBlack.toFixed(1)}:1</strong> · Lc {fmtLc(h.apcaOnWhite)}/{fmtLc(h.apcaOnBlack)}
+        </span>
+      </div>
+
+      <div
+        className="ramp-strip"
+        role="group"
+        aria-label="Ramp steps"
+        onMouseLeave={() => setHovered(null)}
+      >
         {ramp.colors.map((s, i) => {
-          const label = `Step ${s.step}, ${s.hex}, ${s.mapped ? "gamut mapped" : "in gamut"}`;
+          const simHex = cvdActive ? formatHex(simulateCvd(s.rgb, cvd, severity)) : null;
+          const label = `Step ${s.step}, ${s.hex}, ${s.mapped ? "gamut mapped" : "in gamut"}, WCAG on white ${s.wcagOnWhite.toFixed(1)}, on black ${s.wcagOnBlack.toFixed(1)}`;
           return (
             <button
               key={s.step}
               type="button"
-              className={`swatch ${i === active ? "is-active" : ""}`}
+              className={`swatch ${i === active ? "is-active" : ""} ${i === hovered ? "is-hovered" : ""}`}
               style={{ background: s.hex, color: s.oklch.L > 0.62 ? "#141414" : "#fafafa" }}
               aria-pressed={i === active}
               aria-label={label}
               onClick={() => setSelected(i)}
-              onFocus={() => setSelected(i)}
+              onMouseEnter={() => setHovered(i)}
+              onFocus={() => {
+                setSelected(i);
+                setHovered(i);
+              }}
+              onBlur={() => setHovered(null)}
             >
               <span className="swatch-step">{s.step}</span>
               <span className="swatch-hex">{s.hex}</span>
@@ -41,6 +85,14 @@ export default function RampStrip(props: { ramp: Ramp; nearest: number }) {
                 {s.mapped ? "mapped" : "in gamut"}
               </span>
               {i === nearest && <span className="swatch-seed" aria-hidden="true">seed L</span>}
+              {simHex && (
+                <span
+                  className="swatch-cvd-band"
+                  style={{ background: simHex }}
+                  title={`${CVD_META[cvd].shortLabel}: ${simHex}`}
+                  aria-hidden="true"
+                />
+              )}
             </button>
           );
         })}
@@ -49,6 +101,7 @@ export default function RampStrip(props: { ramp: Ramp; nearest: number }) {
       <div className="legend" aria-hidden="true">
         <span><i className="dot in" /> in sRGB as requested</span>
         <span><i className="dot out" /> requested chroma exceeded sRGB, mapped with CSS Color 4</span>
+        {cvdActive && <span><i className="dot sim" /> bottom band shows {CVD_META[cvd].shortLabel} {Math.round(severity * 100)}%</span>}
       </div>
 
       <div className="readout" aria-live="polite">
