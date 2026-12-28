@@ -121,16 +121,56 @@ envelope(t) = 0.12 + 0.88 · (0.5 + 0.5·cos(π · min(1, d(t))))
 - **Readouts.** Each step reports WCAG ratio and APCA Lc against white and black, plus how much of the available chroma at its lightness and hue it uses.
 - **Contrast matrix.** An 11 × 11 grid where cell `(i, j)` is step `i` as text on step `j` as background, with both WCAG and APCA.
 
-## Studio UI (Day 1)
+## Color vision deficiency (CVD) simulation
 
-- Seed picker: OKLCH lightness, chroma and hue sliders whose tracks are gradients sampled from the engine, a hex input (`#rgb` / `#rrggbb`, with an error message for invalid input), and eight named starting colors.
-- Live 11-step ramp with hex labels, in-gamut / mapped indicators, and a marker on the step nearest the seed's lightness.
-- Selected-step readout: WCAG and APCA against white and black, with WCAG level, plus a table of every step.
-- Contrast matrix grid with a WCAG / APCA toggle and a level legend.
-- Light and dark studio themes, following the system preference on first load.
-- Keyboard: every control is a native input or button, swatches select on focus, there is a skip link, and visible focus rings. Tables scroll horizontally on small screens.
+`src/engine/cvd.ts` simulates protanomaly/protanopia (L-cone), deuteranomaly/deuteranopia (M-cone), tritanomaly/tritanopia (S-cone) and achromatopsia at any severity `s ∈ [0, 1]`.
 
-## Benchmarks (Day 1, measured)
+### Machado, Oliveira & Fernandes (2009)
+
+For protan, deutan and tritan deficiencies, the engine uses the published precomputed 3×3 matrices from Gustavo M. Machado, Manuel M. Oliveira and Leandro A. F. Fernandes, *"A Physiologically-based Model for Simulation of Color Vision Deficiency"* (IEEE TVCG 15(6):1291–1298, 2009), tabulated at severity `0.0, 0.1, …, 1.0`. For any intermediate severity `s`, the matrix is piecewise-linearly interpolated between the enclosing 0.1 steps:
+
+```
+M(s) = (1 - f) · M[⌊10s⌋] + f · M[⌈10s⌉],   f = 10s - ⌊10s⌋
+```
+
+At `s = 0` (or `type = "none"`), `M(0) = I`, the exact identity.
+
+### Why simulation runs in linear light
+
+Applying a 3×3 matrix directly to gamma-encoded sRGB mixes non-linear voltages rather than physical radiance, which biases both brightness and hue. `simulateCvd` always follows:
+
+```
+sRGB (gamma)  ──srgbToLinear──▶  linear sRGB  ──M(type, s)──▶  clamp [0, 1]  ──linearToSrgb──▶  sRGB (gamma)
+```
+
+Every row of every Machado matrix sums to `1.000000` (within 6-digit rounding), so neutral grays (`R = G = B`) are strictly invariant at every severity.
+
+### Achromatopsia
+
+Complete rod/luminance-only vision is modeled by blending linear sRGB toward CIE / Rec. 709 relative luminance:
+
+```
+Y = 0.2126 · R_lin + 0.7152 · G_lin + 0.0722 · B_lin
+C_out = (1 - s) · C_lin + s · [Y, Y, Y]
+```
+
+Because this operates in linear light using the same weights as WCAG 2.x relative luminance, full achromatopsia (`s = 1`) preserves WCAG relative luminance identically while removing all chromaticity.
+
+### Limitations of CVD simulation
+
+- **Observer model.** Machado 2009 models anomalous trichromacy as a shift in cone spectral sensitivity against a standard D65 / sRGB display. Real observers vary in cone peak wavelength, macular pigment density, and neural adaptation.
+- **Display clipping.** Some off-diagonal matrix entries are negative (for example, pure red under protanopia yields a small negative linear blue). Clamping to `[0, 1]` keeps the preview displayable in sRGB at the cost of slight saturation error on extreme primaries.
+- **Diagnostic, not a guarantee.** Passing a visual check under CVD simulation does not replace luminance contrast (WCAG / APCA) or non-color cues (labels, icons, patterns) on status alerts and charts.
+
+## Studio UI (Day 2)
+
+- **Seed picker & keyboard nudging**: OKLCH lightness, chroma and hue sliders whose tracks are gradients sampled from the engine, hex input (`#rgb` / `#rrggbb`), eight presets, and a focusable seed preview pad where `↑`/`↓` nudge lightness, `←`/`→` nudge hue, and `[`/`]` nudge chroma (`Shift` for 5× steps).
+- **Live 11-step tonal ramp & hover inspector**: Hovering or focusing any swatch updates a live inspector bar with hex, OKLCH (`L`, `C`, `h°`), and WCAG/APCA contrast on white and black. When CVD simulation is active, each swatch also shows a simulated color band along its bottom edge.
+- **Editorial theme preview (light & dark side-by-side)**: `src/engine/theme.ts` derives semantic CSS custom properties (`--pv-bg`, `--pv-surface`, `--pv-ink`, `--pv-accent`, alerts, and chart series) from the primary ramp plus a subtly hue-tinted neutral ramp, guaranteeing ≥ 7:1 body copy and ≥ 4.5:1 primary CTA contrast across presets. Both specimens render side-by-side (mini nav, editorial card, badges, buttons, form input + checkbox, status alerts, SVG bar chart, and token table) and pass every token through the CVD simulator when enabled.
+- **Contrast matrix**: 11 × 11 grid with WCAG / APCA toggle and level legend.
+- **Global shortcuts & transitions**: `T` toggles studio light/dark, `C` cycles CVD mode, `0` resets CVD to Normal, `?` toggles the shortcut bar. Smooth color transitions respect `prefers-reduced-motion: reduce`.
+
+## Benchmarks (Day 2, measured)
 
 # palette-studio benchmarks
 
@@ -142,25 +182,36 @@ Median of 5 runs. Inputs cycle through 4,096 deterministic random colors.
 
 | operation | ops/sec | ns/op |
 |---|---|---|
-| sRGB -> OKLab | 7,533,589 | 132.7 |
-| OKLab -> sRGB | 3,927,135 | 254.6 |
-| sRGB -> OKLCH | 3,720,213 | 268.8 |
-| OKLCH -> sRGB | 6,112,558 | 163.6 |
-| sRGB -> Display P3 | 6,664,330 | 150.1 |
-| Display P3 -> sRGB | 7,822,491 | 127.8 |
-| gamut check (OKLCH, sRGB) | 6,438,228 | 155.3 |
-| WCAG contrast ratio | 6,490,551 | 154.1 |
-| APCA Lc | 884,255 | 1130.9 |
-| parseHex + formatHex | 615,351 | 1625.1 |
+| sRGB -> OKLab | 6,761,232 | 147.9 |
+| OKLab -> sRGB | 4,203,609 | 237.9 |
+| sRGB -> OKLCH | 5,166,540 | 193.6 |
+| OKLCH -> sRGB | 4,784,029 | 209.0 |
+| sRGB -> Display P3 | 7,265,830 | 137.6 |
+| Display P3 -> sRGB | 7,675,156 | 130.3 |
+| gamut check (OKLCH, sRGB) | 7,951,080 | 125.8 |
+| WCAG contrast ratio | 4,316,308 | 231.7 |
+| APCA Lc | 813,215 | 1229.7 |
+| parseHex + formatHex | 530,915 | 1883.5 |
 
 ## Gamut mapping and palette throughput
 
 | operation | ops/sec | ns/op |
 |---|---|---|
-| CSS Color 4 gamut map, sRGB (4002/4096 samples out of gamut) | 270,779 | 3693.0 |
-| CSS Color 4 gamut map, Display P3 | 256,032 | 3905.8 |
-| 11-step ramp (generateRamp) | 12,388 | 80722.9 |
-| 11 x 11 contrast matrix (WCAG + APCA) | 5,784 | 172898.6 |
+| CSS Color 4 gamut map, sRGB (4002/4096 samples out of gamut) | 208,040 | 4806.8 |
+| CSS Color 4 gamut map, Display P3 | 222,650 | 4491.4 |
+| 11-step ramp (generateRamp) | 10,819 | 92427.5 |
+| 11 x 11 contrast matrix (WCAG + APCA) | 5,345 | 187084.6 |
+
+## CVD simulation and theme token throughput
+
+| operation | ops/sec | ns/op |
+|---|---|---|
+| simulateCvd (protan, severity 1.0) | 6,128,031 | 163.2 |
+| simulateCvd (deutan, interpolated 0.65) | 5,054,035 | 197.9 |
+| simulateCvd (tritan, severity 1.0) | 4,975,310 | 201.0 |
+| simulateCvd (achromatopsia, severity 1.0) | 5,473,657 | 182.7 |
+| buildThemeTokens (light + dark, normal) | 2,632 | 379923.6 |
+| buildThemeTokens (light + dark, deutan 1.0) | 2,435 | 410593.8 |
 
 Mean binary-search iterations per gamut map over the 4096 high-chroma samples: 10.04 (4002 were out of gamut).
 
@@ -184,19 +235,19 @@ Lightness change from mapping: max |ΔL| 0.0194. deltaEOK from the requested col
 
 | file | raw (bytes) | gzip (bytes) |
 |---|---|---|
-| index-DCyvpMci.js | 237145 | 74173 |
-| index-DtaR5H16.css | 11074 | 3069 |
+| index-B7G3dGB5.js | 254932 | 80014 |
+| index-vhJwKHZ4.css | 19428 | 4507 |
 
-Total JS: 237145 bytes raw, 74173 bytes gzip. Total CSS: 11074 bytes raw, 3069 bytes gzip.
+Total JS: 254932 bytes raw, 80014 bytes gzip. Total CSS: 19428 bytes raw, 4507 bytes gzip.
 
-Notes: throughput is the median of 5 runs on a shared machine, so treat it as indicative. The 11 × 11 contrast matrix is slower per call than a ramp because it evaluates 121 WCAG ratios and 121 APCA values, and APCA's power functions dominate. Reproduce with `npm run bench`; full output is in [docs/benchmarks.md](docs/benchmarks.md).
+Notes: throughput is the median of 5 runs on a shared machine, so treat it as indicative. Reproduce with `npm run bench`; full output is in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Quick start
 
 ```bash
 npm ci
 npm run dev        # studio at http://localhost:5173
-npm test           # Vitest
+npm test           # Vitest (88 tests)
 npm run typecheck
 npm run build
 npm run bench      # prints the benchmark tables above
@@ -209,9 +260,11 @@ src/engine/color.ts       transfer functions, sRGB / Display P3 / OKLab / OKLCH,
 src/engine/gamut.ts       gamut checks, CSS Color 4 binary-search gamut mapping, max chroma
 src/engine/contrast.ts    WCAG 2.x luminance and ratio, APCA 0.0.98G-4g
 src/engine/palette.ts     11-step tonal ramp and contrast matrix
-src/components/           SeedPicker, RampStrip, ContrastMatrix
+src/engine/cvd.ts         Machado 2009 linear-sRGB CVD matrices + achromatopsia
+src/engine/theme.ts       semantic light/dark theme token derivation + CVD routing
+src/components/           SeedPicker, RampStrip, ThemePreview, ContrastMatrix
 src/styles/               tokens.css (light/dark), studio.css
-tests/                    Vitest suites
+tests/                    Vitest suites (color, gamut, contrast, palette, cvd, theme)
 scripts/bench.ts          benchmark harness
 docs/benchmarks.md        measured benchmark output
 ```
@@ -224,14 +277,14 @@ docs/benchmarks.md        measured benchmark output
 - **8-bit output.** Displayed hex values are rounded to 8 bits, so very light tints can quantise.
 - **Contrast on sRGB.** WCAG and APCA are defined on sRGB; Display P3 ramp colors are converted to sRGB and clipped before scoring.
 - **APCA status.** APCA is not a W3C Recommendation; WCAG 2.x remains the conformance standard. APCA readouts are guidance.
+- **CVD model assumptions.** Machado 2009 assumes standard sRGB/D65 primaries and clamps negative linear outputs; see the CVD limitations section above.
 - **Matrix cost.** `maxChroma` runs a 24-step bisection per ramp step, which is why a ramp costs more than 11 gamut maps.
 
 ## Roadmap
 
 - [x] **Day 1**: color math (sRGB, linear, OKLab, OKLCH, Display P3, hex), CSS Color 4 gamut mapping, WCAG 2 and APCA contrast, 11-step tonal ramps, contrast matrix, Day 1 studio UI, tests, CI, measured benchmarks.
-- [ ] **Day 2**: full contrast tooling (target-contrast search, APCA font-size guidance) and color-blindness simulation (protanopia, deuteranopia, tritanopia) applied to ramps and the matrix.
-- [ ] **Day 3**: live multi-component editorial UI preview in light and dark modes, driven by the generated palette, with semantic roles (surface, text, border, accent).
-- [ ] **Day 4**: CSS custom properties and Tailwind token export, shareable state, and a published Vercel demo.
+- [x] **Day 2**: Machado 2009 CVD simulation (protan/deutan/tritan at adjustable severity + achromatopsia), side-by-side light & dark editorial multi-component live preview driven by CSS variables, hover swatch inspector, keyboard ergonomics, smooth transitions, tests and benchmarks.
+- [ ] **Day 3**: CSS custom properties and Tailwind token export, target-contrast search, shareable URL state, and a published demo.
 
 ## License
 
