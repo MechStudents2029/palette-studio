@@ -2,6 +2,18 @@
 
 All notable changes to palette-studio are documented here.
 
+## [0.2.0] - 2026-12-28
+
+### Added
+
+- Color vision deficiency simulation engine (`src/engine/cvd.ts`): Machado, Oliveira & Fernandes (2009) 3×3 linear-sRGB matrices for protanomaly/protanopia, deuteranomaly/deuteranopia, and tritanomaly/tritanopia at adjustable severity `[0, 1]` with piecewise-linear interpolation between 0.1 steps, plus Rec. 709 linear-light achromatopsia.
+- Semantic light & dark theme token derivation (`src/engine/theme.ts`): builds CSS custom properties from the generated OKLCH ramp and a subtly hue-tinted neutral ramp, guarantees ≥ 7:1 body copy and ≥ 4.5:1 primary button contrast across presets, and routes all tokens through the CVD simulator when active.
+- Editorial multi-component live preview (`src/components/ThemePreview.tsx`): side-by-side light and dark specimens (mini nav, editorial card, badges, buttons, form input + checkbox, status alerts, SVG bar chart, and token table) with a live CVD mode & severity toolbar.
+- Interactive craft: hover/focus swatch inspector bar with OKLCH + WCAG/APCA readouts and CVD split band on `RampStrip`; keyboard nudging (`↑`/`↓` L, `←`/`→` H, `[`/`]` C, `Shift` ×5) on the focused `SeedPicker` swatch; global shortcuts (`T` studio theme, `C` cycle CVD, `0` reset CVD, `?` shortcuts bar); smooth reduced-motion-aware transitions.
+- Vitest suites for CVD simulation and semantic theme tokens (88 tests total, all passing).
+- Extended benchmark suite (`scripts/bench.ts`, `docs/benchmarks.md`) measuring CVD throughput, theme token derivation, and Day 2 production bundle size.
+- README documentation covering Machado 2009 CVD math, linear-light pipeline, limitations, Day 2 preview, and keyboard ergonomics.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added
