@@ -2,7 +2,7 @@
 
 Perceptual OKLCH/OKLab color system and accessible theme studio: from-scratch color math, CSS Color 4 gamut mapping, WCAG 2 and APCA contrast, and perceptually even tonal ramps with a live studio UI.
 
-**v0.1.0 · Day 1.** Vite + React + TypeScript (strict) + Vitest. No color libraries; every conversion is plain TypeScript written from the published matrices and specifications.
+**v0.3.0 · Day 3.** Vite + React + TypeScript (strict) + Vitest. No color libraries; every conversion is plain TypeScript written from the published matrices and specifications.
 
 ## The color pipeline
 
@@ -170,7 +170,79 @@ Because this operates in linear light using the same weights as WCAG 2.x relativ
 - **Contrast matrix**: 11 × 11 grid with WCAG / APCA toggle and level legend.
 - **Global shortcuts & transitions**: `T` toggles studio light/dark, `C` cycles CVD mode, `0` resets CVD to Normal, `?` toggles the shortcut bar. Smooth color transitions respect `prefers-reduced-motion: reduce`.
 
-## Benchmarks (Day 2, measured)
+## Token export (Day 3)
+
+The studio's export panel copies or downloads 40 tokens per theme: the 11 ramp steps (50–950) and 29 semantic light/dark colors. Choose **Light + dark**, **Light** or **Dark**, and set a custom prefix (default `brand`). Exports always contain the original palette, even when the preview is simulating color vision deficiency.
+
+| Format | File | Contents |
+|---|---|---|
+| CSS custom properties | `palette-brand-both.css` | `--brand-*` properties declared first as sRGB hex, then overridden by OKLCH inside `@supports (color: oklch(0% 0 0))` |
+| Tailwind CSS v4 | `palette-brand-both.tailwind.css` | The same variables followed by an `@theme inline` block defining `--color-brand-*`, giving utilities such as `bg-brand-600` and `text-brand-ink` |
+| Tailwind config JSON | `palette-brand-both.tailwind.json` | A JSON object with `theme.extend.colors.brand`, a matching `fallback.brand` map of hex values, and, for the combined export, `variants.light` and `variants.dark` |
+
+Abbreviated combined CSS for the Cobalt seed `#3b82f6`:
+
+```css
+:root,
+.light,
+[data-theme="light"] {
+  color-scheme: light;
+  --brand-600: #397be6;
+  /* … */
+}
+
+@supports (color: oklch(0% 0 0)) {
+  :root,
+  .light,
+  [data-theme="light"] {
+    color-scheme: light;
+    --brand-600: oklch(0.596 0.176931 259.8145);
+    /* … */
+  }
+}
+```
+
+Combined CSS follows `prefers-color-scheme: dark` and honors explicit `.light` / `.dark` classes or `data-theme="light"` / `data-theme="dark"` attributes. Light-only and dark-only exports put that theme directly on `:root`.
+
+For Tailwind CSS v4, import the downloaded stylesheet after `@import "tailwindcss";`. Its `@theme inline` utilities resolve through the same variables, so semantic utilities change with the theme automatically. For Tailwind CSS v3, load the JSON file and spread its `theme` property into the config:
+
+```js
+const tokens = require("./palette-brand-both.tailwind.json");
+
+module.exports = {
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  theme: tokens.theme,
+};
+```
+
+JSON itself cannot express a CSS cascade. Its default `theme` object uses the light theme when both are exported; use `variants.dark.oklch` for dark colors or `fallback` for a hex-only configuration.
+
+From code:
+
+```ts
+import { exportTokens } from "./src/engine/export";
+
+const { content, filename } = exportTokens(ramp, {
+  format: "tailwind-v4",
+  theme: "both",
+  prefix: "brand",
+});
+```
+
+Ramp steps are serialized from the gamut-mapped OKLCH color. Semantic colors are converted from the same 8-bit hex values used by the theme preview. Lightness and chroma use up to six decimal places, and hue up to four. Colors with chroma below 1e-6 export their hue as `none`. A Display P3 ramp passed to the API keeps its wide-gamut OKLCH values and gets sRGB-mapped hex fallbacks. Prefixes are limited to 24 lowercase letters, digits and single inner hyphens, starting with a letter, so they cannot inject CSS.
+
+The seed field accepts hex, `oklch()`, `color(display-p3 …)` and `color(srgb …)`. `parseColor` returns `null` for invalid or non-finite input. Functional notation only accepts opaque colors; OKLCH lightness is clamped to [0, 1] and negative chroma to 0.
+
+## Accessibility decisions
+
+- **Focus visibility:** keyboard focus uses a two-part ring or an outline with a contrasting gap. Ramp swatches use inset rings so the mobile scrolling strip does not clip the indicator. Forced-colors mode gets system-colored focus outlines.
+- **Keyboard reachability:** the ramp is one Tab stop; arrow keys, Home and End move between steps. Export formats are tabs controlled with arrow keys, Home and End, and theme choices are native radio buttons. Scrollable tables and the exported code are focusable, named regions. The skip link moves focus to the main content.
+- **Shortcut control:** single-key shortcuts are ignored while typing and can be turned off in the Keyboard shortcuts panel (WCAG 2.1.4). Escape closes that panel and returns focus to its button.
+- **Names and descriptions:** the color input and token prefix are linked to their help and error text. Presets expose their selected state. Swatch labels use black or white, whichever has the higher WCAG contrast.
+- **Announcements:** a polite status region announces successful copies and downloads, and copy failures with instructions for manual copying. The hover inspector is no longer a live region, because it changes too often; each focused swatch already has a descriptive label.
+- **Reduced motion:** `prefers-reduced-motion: reduce` removes transitions, animations, smooth scrolling and the swatch hover lift.
+
+## Benchmarks (Day 3, measured)
 
 # palette-studio benchmarks
 
@@ -182,36 +254,36 @@ Median of 5 runs. Inputs cycle through 4,096 deterministic random colors.
 
 | operation | ops/sec | ns/op |
 |---|---|---|
-| sRGB -> OKLab | 6,761,232 | 147.9 |
-| OKLab -> sRGB | 4,203,609 | 237.9 |
-| sRGB -> OKLCH | 5,166,540 | 193.6 |
-| OKLCH -> sRGB | 4,784,029 | 209.0 |
-| sRGB -> Display P3 | 7,265,830 | 137.6 |
-| Display P3 -> sRGB | 7,675,156 | 130.3 |
-| gamut check (OKLCH, sRGB) | 7,951,080 | 125.8 |
-| WCAG contrast ratio | 4,316,308 | 231.7 |
-| APCA Lc | 813,215 | 1229.7 |
-| parseHex + formatHex | 530,915 | 1883.5 |
+| sRGB -> OKLab | 7,803,780 | 128.1 |
+| OKLab -> sRGB | 4,296,327 | 232.8 |
+| sRGB -> OKLCH | 5,433,543 | 184.0 |
+| OKLCH -> sRGB | 5,806,827 | 172.2 |
+| sRGB -> Display P3 | 7,984,407 | 125.2 |
+| Display P3 -> sRGB | 7,259,516 | 137.8 |
+| gamut check (OKLCH, sRGB) | 7,975,406 | 125.4 |
+| WCAG contrast ratio | 6,830,543 | 146.4 |
+| APCA Lc | 813,446 | 1229.3 |
+| parseHex + formatHex | 590,386 | 1693.8 |
 
 ## Gamut mapping and palette throughput
 
 | operation | ops/sec | ns/op |
 |---|---|---|
-| CSS Color 4 gamut map, sRGB (4002/4096 samples out of gamut) | 208,040 | 4806.8 |
-| CSS Color 4 gamut map, Display P3 | 222,650 | 4491.4 |
-| 11-step ramp (generateRamp) | 10,819 | 92427.5 |
-| 11 x 11 contrast matrix (WCAG + APCA) | 5,345 | 187084.6 |
+| CSS Color 4 gamut map, sRGB (4002/4096 samples out of gamut) | 257,529 | 3883.1 |
+| CSS Color 4 gamut map, Display P3 | 249,635 | 4005.8 |
+| 11-step ramp (generateRamp) | 11,188 | 89379.6 |
+| 11 x 11 contrast matrix (WCAG + APCA) | 5,309 | 188371.1 |
 
 ## CVD simulation and theme token throughput
 
 | operation | ops/sec | ns/op |
 |---|---|---|
-| simulateCvd (protan, severity 1.0) | 6,128,031 | 163.2 |
-| simulateCvd (deutan, interpolated 0.65) | 5,054,035 | 197.9 |
-| simulateCvd (tritan, severity 1.0) | 4,975,310 | 201.0 |
-| simulateCvd (achromatopsia, severity 1.0) | 5,473,657 | 182.7 |
-| buildThemeTokens (light + dark, normal) | 2,632 | 379923.6 |
-| buildThemeTokens (light + dark, deutan 1.0) | 2,435 | 410593.8 |
+| simulateCvd (protan, severity 1.0) | 6,369,758 | 157.0 |
+| simulateCvd (deutan, interpolated 0.65) | 4,977,432 | 200.9 |
+| simulateCvd (tritan, severity 1.0) | 6,166,816 | 162.2 |
+| simulateCvd (achromatopsia, severity 1.0) | 5,941,887 | 168.3 |
+| buildThemeTokens (light + dark, normal) | 2,725 | 367004.3 |
+| buildThemeTokens (light + dark, deutan 1.0) | 2,645 | 378025.6 |
 
 Mean binary-search iterations per gamut map over the 4096 high-chroma samples: 10.04 (4002 were out of gamut).
 
@@ -231,23 +303,39 @@ Maximum absolute channel error over all 16,777,216 sRGB colors (every 8-bit trip
 Of 4096 high-chroma OKLCH samples, 4002 were outside sRGB. After mapping, 0 results were still outside sRGB (tolerance 1e-6).
 Lightness change from mapping: max |ΔL| 0.0194. deltaEOK from the requested color: mean 0.2001, max 0.4381.
 
+## Token export throughput
+
+| operation | ops/sec | ns/op |
+|---|---|---|
+| exportTokens, CSS custom properties (light + dark, from ramp) | 1,571 | 636548.9 |
+| serializeTokens, CSS custom properties (light + dark, prepared tokens) | 23,015 | 43450.5 |
+| exportTokens, Tailwind CSS v4 (light + dark, from ramp) | 1,553 | 643754.6 |
+| serializeTokens, Tailwind CSS v4 (light + dark, prepared tokens) | 19,193 | 52101.7 |
+| exportTokens, Tailwind config JSON (light + dark, from ramp) | 1,364 | 733384.5 |
+| serializeTokens, Tailwind config JSON (light + dark, prepared tokens) | 10,939 | 91419.8 |
+| parseOklch (exported value) | 701,459 | 1425.6 |
+
+Exported OKLCH round trip over 32 deterministic ramps (light + dark): maximum deltaEOK across 704 ramp values 6.843e-7. 2560 of 2560 parsed token values convert directly back to the exact exported hex.
+
 ## Production bundle (vite build)
 
 | file | raw (bytes) | gzip (bytes) |
 |---|---|---|
-| index-B7G3dGB5.js | 254932 | 80014 |
-| index-vhJwKHZ4.css | 19428 | 4507 |
+| index-CpAF_qEC.css | 27668 | 6068 |
+| index-DkqDeUyW.js | 270270 | 84808 |
 
-Total JS: 254932 bytes raw, 80014 bytes gzip. Total CSS: 19428 bytes raw, 4507 bytes gzip.
+Total JS: 270270 bytes raw, 84808 bytes gzip. Total CSS: 27668 bytes raw, 6068 bytes gzip.
 
-Notes: throughput is the median of 5 runs on a shared machine, so treat it as indicative. Reproduce with `npm run bench`; full output is in [docs/benchmarks.md](docs/benchmarks.md).
+Day 2 production JS was 80014 bytes gzip; Day 3 is 84808 bytes gzip.
+
+Throughput is the median of 5 runs on a shared machine, so treat it as indicative. Reproduce with `npm run bench`; full output is in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Quick start
 
 ```bash
 npm ci
 npm run dev        # studio at http://localhost:5173
-npm test           # Vitest (88 tests)
+npm test           # Vitest (143 tests)
 npm run typecheck
 npm run build
 npm run bench      # prints the benchmark tables above
@@ -262,9 +350,11 @@ src/engine/contrast.ts    WCAG 2.x luminance and ratio, APCA 0.0.98G-4g
 src/engine/palette.ts     11-step tonal ramp and contrast matrix
 src/engine/cvd.ts         Machado 2009 linear-sRGB CVD matrices + achromatopsia
 src/engine/theme.ts       semantic light/dark theme token derivation + CVD routing
-src/components/           SeedPicker, RampStrip, ThemePreview, ContrastMatrix
-src/styles/               tokens.css (light/dark), studio.css
-tests/                    Vitest suites (color, gamut, contrast, palette, cvd, theme)
+src/engine/parse.ts       hex, OKLCH, sRGB and Display P3 color input parsing
+src/engine/export.ts      CSS custom properties and Tailwind token export
+src/components/           SeedPicker, RampStrip, ThemePreview, ContrastMatrix, ExportPanel
+src/styles/               tokens.css (light/dark), studio.css, export.css
+tests/                    Vitest suites (color, gamut, contrast, palette, cvd, theme, export, edge cases)
 scripts/bench.ts          benchmark harness
 docs/benchmarks.md        measured benchmark output
 ```
@@ -284,7 +374,8 @@ docs/benchmarks.md        measured benchmark output
 
 - [x] **Day 1**: color math (sRGB, linear, OKLab, OKLCH, Display P3, hex), CSS Color 4 gamut mapping, WCAG 2 and APCA contrast, 11-step tonal ramps, contrast matrix, Day 1 studio UI, tests, CI, measured benchmarks.
 - [x] **Day 2**: Machado 2009 CVD simulation (protan/deutan/tritan at adjustable severity + achromatopsia), side-by-side light & dark editorial multi-component live preview driven by CSS variables, hover swatch inspector, keyboard ergonomics, smooth transitions, tests and benchmarks.
-- [ ] **Day 3**: CSS custom properties and Tailwind token export, target-contrast search, shareable URL state, and a published demo.
+- [x] **Day 3**: CSS custom properties and Tailwind token export, color input parsing, accessibility polish and edge-case tests.
+- [ ] **Day 4**: published demo; later work includes target-contrast search and shareable URL state.
 
 ## License
 
