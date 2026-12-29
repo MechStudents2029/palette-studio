@@ -322,11 +322,11 @@ Exported OKLCH round trip over 32 deterministic ramps (light + dark): maximum de
 | file | raw (bytes) | gzip (bytes) |
 |---|---|---|
 | index-CpAF_qEC.css | 27668 | 6068 |
-| index-DkqDeUyW.js | 270270 | 84808 |
+| index-J1o8cI45.js | 270274 | 84814 |
 
-Total JS: 270270 bytes raw, 84808 bytes gzip. Total CSS: 27668 bytes raw, 6068 bytes gzip.
+Total JS: 270274 bytes raw, 84814 bytes gzip. Total CSS: 27668 bytes raw, 6068 bytes gzip.
 
-Day 2 production JS was 80014 bytes gzip; Day 3 is 84808 bytes gzip.
+Day 2 production JS was 80014 bytes gzip; Day 3 is 84814 bytes gzip.
 
 Throughput is the median of 5 runs on a shared machine, so treat it as indicative. Reproduce with `npm run bench`; full output is in [docs/benchmarks.md](docs/benchmarks.md).
 
