@@ -2,6 +2,20 @@
 
 All notable changes to palette-studio are documented here.
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- Token export (`src/engine/export.ts`, `src/components/ExportPanel.tsx`) for CSS custom properties, Tailwind CSS v4 `@theme inline` and Tailwind config JSON, in light, dark or combined themes, with OKLCH values and sRGB hex fallbacks, custom prefixes, copy and download.
+- Color input parsing for hex, OKLCH, `color(display-p3 …)` and `color(srgb …)`.
+- Tests for export snapshots and round trips, achromatic colors, extreme lightness, Display P3 inputs and invalid input (143 tests total).
+- Token export throughput and round-trip benchmarks, and updated production bundle measurements.
+
+### Changed
+
+- Accessibility: improved focus-visible rings, forced-colors and reduced-motion styles, keyboard navigation for ramp steps and export formats, focusable scroll regions, linked input errors, higher-contrast swatch labels, and an option to disable single-key shortcuts.
+- Copy and download confirmations use a polite live region; the frequently changing hover inspector no longer announces every change.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

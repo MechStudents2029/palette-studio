@@ -72,7 +72,7 @@ export default function App() {
       <header className="masthead">
         <div className="masthead-inner">
           <p className="wordmark">palette<span>-</span>studio</p>
-          <p className="masthead-meta">v0.2.0 · Day 2 · CVD &amp; live preview</p>
+          <p className="masthead-meta">v0.3.0 · Day 3 · Tokens &amp; accessibility</p>
           <div className="masthead-actions">
             <a className="masthead-export" href="#export">Export tokens <span aria-hidden="true">↓</span></a>
             <button
