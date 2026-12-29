@@ -1,0 +1,248 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`token export > matches Tailwind snapshots for the combined theme 1`] = `
+"/* Tailwind CSS v4: add this file after @import "tailwindcss"; */
+@theme inline {
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+  --color-brand-bg: var(--brand-bg);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-surface-2: var(--brand-surface-2);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-muted: var(--brand-ink-muted);
+  --color-brand-border: var(--brand-border);
+  --color-brand-border-strong: var(--brand-border-strong);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-hover: var(--brand-accent-hover);
+  --color-brand-accent-ink: var(--brand-accent-ink);
+  --color-brand-accent-soft: var(--brand-accent-soft);
+  --color-brand-accent-soft-ink: var(--brand-accent-soft-ink);
+  --color-brand-badge-bg: var(--brand-badge-bg);
+  --color-brand-badge-ink: var(--brand-badge-ink);
+  --color-brand-input-bg: var(--brand-input-bg);
+  --color-brand-focus-ring: var(--brand-focus-ring);
+  --color-brand-ok-bg: var(--brand-ok-bg);
+  --color-brand-ok-ink: var(--brand-ok-ink);
+  --color-brand-ok-border: var(--brand-ok-border);
+  --color-brand-warn-bg: var(--brand-warn-bg);
+  --color-brand-warn-ink: var(--brand-warn-ink);
+  --color-brand-warn-border: var(--brand-warn-border);
+  --color-brand-err-bg: var(--brand-err-bg);
+  --color-brand-err-ink: var(--brand-err-ink);
+  --color-brand-err-border: var(--brand-err-border);
+  --color-brand-chart-1: var(--brand-chart-1);
+  --color-brand-chart-2: var(--brand-chart-2);
+  --color-brand-chart-3: var(--brand-chart-3);
+  --color-brand-chart-4: var(--brand-chart-4);
+}
+"
+`;
+
+exports[`token export > matches Tailwind snapshots for the combined theme 2`] = `
+"{
+  "theme": {
+    "extend": {
+      "colors": {
+        "brand": {
+          "50": "oklch(0.971 0 none)",
+          "100": "oklch(0.936 0 none)",
+          "200": "oklch(0.885 0 none)",
+          "300": "oklch(0.818 0 none)",
+          "400": "oklch(0.746 0 none)",
+          "500": "oklch(0.672 0 none)",
+          "600": "oklch(0.596 0 none)",
+          "700": "oklch(0.517 0 none)",
+          "800": "oklch(0.434 0 none)",
+          "900": "oklch(0.352 0 none)",
+          "950": "oklch(0.235 0 none)",
+          "bg": "oklch(0.970151 0 none)",
+          "surface": "oklch(1 0 none)",
+          "surface-2": "oklch(0.937049 0 none)",
+          "ink": "oklch(0.235031 0 none)",
+          "ink-muted": "oklch(0.517303 0 none)",
+          "border": "oklch(0.885305 0 none)",
+          "border-strong": "oklch(0.817193 0 none)",
+          "accent": "oklch(0.596489 0 none)",
+          "accent-hover": "oklch(0.517303 0 none)",
+          "accent-ink": "oklch(0.169803 0.006192 285.7219)",
+          "accent-soft": "oklch(0.937049 0 none)",
+          "accent-soft-ink": "oklch(0.352325 0 none)",
+          "badge-bg": "oklch(0.970151 0 none)",
+          "badge-ink": "oklch(0.434947 0 none)",
+          "input-bg": "oklch(1 0 none)",
+          "focus-ring": "oklch(0.673122 0 none)",
+          "ok-bg": "oklch(0.937128 0.029578 146.902)",
+          "ok-ink": "oklch(0.352817 0.031741 148.2542)",
+          "ok-border": "oklch(0.817495 0.096791 148.0251)",
+          "warn-bg": "oklch(0.936255 0.028913 77.5438)",
+          "warn-ink": "oklch(0.351543 0.030335 76.8029)",
+          "warn-border": "oklch(0.81787 0.09667 78.0789)",
+          "err-bg": "oklch(0.933535 0.033494 24.5764)",
+          "err-ink": "oklch(0.352389 0.039624 23.9747)",
+          "err-border": "oklch(0.805376 0.11065 25.2046)",
+          "chart-1": "oklch(0.596489 0 none)",
+          "chart-2": "oklch(0.744428 0 none)",
+          "chart-3": "oklch(0.594777 0.1361 147.8735)",
+          "chart-4": "oklch(0.59643 0.174398 24.8317)"
+        }
+      }
+    }
+  },
+  "fallback": {
+    "brand": {
+      "50": "#f5f5f5",
+      "100": "#eaeaea",
+      "200": "#d9d9d9",
+      "300": "#c3c3c3",
+      "400": "#acacac",
+      "500": "#969696",
+      "600": "#7f7f7f",
+      "700": "#686868",
+      "800": "#515151",
+      "900": "#3b3b3b",
+      "950": "#1e1e1e",
+      "bg": "#f5f5f5",
+      "surface": "#ffffff",
+      "surface-2": "#eaeaea",
+      "ink": "#1e1e1e",
+      "ink-muted": "#686868",
+      "border": "#d9d9d9",
+      "border-strong": "#c3c3c3",
+      "accent": "#7f7f7f",
+      "accent-hover": "#686868",
+      "accent-ink": "#0f0f12",
+      "accent-soft": "#eaeaea",
+      "accent-soft-ink": "#3b3b3b",
+      "badge-bg": "#f5f5f5",
+      "badge-ink": "#515151",
+      "input-bg": "#ffffff",
+      "focus-ring": "#969696",
+      "ok-bg": "#def0df",
+      "ok-ink": "#304032",
+      "ok-border": "#98d5a0",
+      "warn-bg": "#f5e8d5",
+      "warn-ink": "#443929",
+      "warn-border": "#e6bc7a",
+      "err-bg": "#ffe1de",
+      "err-ink": "#4e3331",
+      "err-border": "#ffa39b",
+      "chart-1": "#7f7f7f",
+      "chart-2": "#acacac",
+      "chart-3": "#3a944d",
+      "chart-4": "#d34947"
+    }
+  }
+}
+"
+`;
+
+exports[`token export > matches the snapshot for a neutral single-theme CSS export 1`] = `
+"/* palette-studio · neutral · dark */
+/* sRGB hex, overridden by OKLCH when supported. */
+
+:root {
+  color-scheme: dark;
+  /* Tonal ramp */
+  --neutral-50: #f5f5f5;
+  --neutral-100: #eaeaea;
+  --neutral-200: #d9d9d9;
+  --neutral-300: #c3c3c3;
+  --neutral-400: #acacac;
+  --neutral-500: #969696;
+  --neutral-600: #7f7f7f;
+  --neutral-700: #686868;
+  --neutral-800: #515151;
+  --neutral-900: #3b3b3b;
+  --neutral-950: #1e1e1e;
+
+  /* Dark theme */
+  --neutral-bg: #111213;
+  --neutral-surface: #1a1b1d;
+  --neutral-surface-2: #1e1e1e;
+  --neutral-ink: #f5f5f5;
+  --neutral-ink-muted: #c3c3c3;
+  --neutral-border: #3b3b3b;
+  --neutral-border-strong: #686868;
+  --neutral-accent: #acacac;
+  --neutral-accent-hover: #c3c3c3;
+  --neutral-accent-ink: #0f0f12;
+  --neutral-accent-soft: #1e1e1e;
+  --neutral-accent-soft-ink: #d9d9d9;
+  --neutral-badge-bg: #1e1e1e;
+  --neutral-badge-ink: #d9d9d9;
+  --neutral-input-bg: #111213;
+  --neutral-focus-ring: #acacac;
+  --neutral-ok-bg: #192019;
+  --neutral-ok-ink: #c0e4c4;
+  --neutral-ok-border: #375b3c;
+  --neutral-warn-bg: #231d15;
+  --neutral-warn-ink: #efd5ae;
+  --neutral-warn-border: #644c25;
+  --neutral-err-bg: #281a19;
+  --neutral-err-ink: #ffc7c0;
+  --neutral-err-border: #783d39;
+  --neutral-chart-1: #acacac;
+  --neutral-chart-2: #7f7f7f;
+  --neutral-chart-3: #70c37d;
+  --neutral-chart-4: #ff7e76;
+}
+
+@supports (color: oklch(0% 0 0)) {
+  :root {
+    color-scheme: dark;
+    /* Tonal ramp */
+    --neutral-50: oklch(0.971 0 none);
+    --neutral-100: oklch(0.936 0 none);
+    --neutral-200: oklch(0.885 0 none);
+    --neutral-300: oklch(0.818 0 none);
+    --neutral-400: oklch(0.746 0 none);
+    --neutral-500: oklch(0.672 0 none);
+    --neutral-600: oklch(0.596 0 none);
+    --neutral-700: oklch(0.517 0 none);
+    --neutral-800: oklch(0.434 0 none);
+    --neutral-900: oklch(0.352 0 none);
+    --neutral-950: oklch(0.235 0 none);
+
+    /* Dark theme */
+    --neutral-bg: oklch(0.181501 0.002604 247.9706);
+    --neutral-surface: oklch(0.221881 0.00417 264.4831);
+    --neutral-surface-2: oklch(0.235031 0 none);
+    --neutral-ink: oklch(0.970151 0 none);
+    --neutral-ink-muted: oklch(0.817193 0 none);
+    --neutral-border: oklch(0.352325 0 none);
+    --neutral-border-strong: oklch(0.517303 0 none);
+    --neutral-accent: oklch(0.744428 0 none);
+    --neutral-accent-hover: oklch(0.817193 0 none);
+    --neutral-accent-ink: oklch(0.169803 0.006192 285.7219);
+    --neutral-accent-soft: oklch(0.235031 0 none);
+    --neutral-accent-soft-ink: oklch(0.885305 0 none);
+    --neutral-badge-bg: oklch(0.235031 0 none);
+    --neutral-badge-ink: oklch(0.885305 0 none);
+    --neutral-input-bg: oklch(0.181501 0.002604 247.9706);
+    --neutral-focus-ring: oklch(0.744428 0 none);
+    --neutral-ok-bg: oklch(0.233912 0.016737 145.0161);
+    --neutral-ok-ink: oklch(0.884289 0.057626 148.1691);
+    --neutral-ok-border: oklch(0.434611 0.065632 147.7295);
+    --neutral-warn-bg: oklch(0.235045 0.01733 74.7409);
+    --neutral-warn-ink: oklch(0.884906 0.058899 77.8669);
+    --neutral-warn-border: oklch(0.433018 0.063952 77.8677);
+    --neutral-err-bg: oklch(0.235288 0.022605 23.5344);
+    --neutral-err-ink: oklch(0.877461 0.065051 26.6593);
+    --neutral-err-border: oklch(0.433695 0.083049 25.1037);
+    --neutral-chart-1: oklch(0.744428 0 none);
+    --neutral-chart-2: oklch(0.596489 0 none);
+    --neutral-chart-3: oklch(0.746376 0.129038 147.8133);
+    --neutral-chart-4: oklch(0.73955 0.15862 25.2785);
+  }
+}
+"
+`;

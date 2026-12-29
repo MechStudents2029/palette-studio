@@ -74,7 +74,7 @@ function Specimen({ mode, tokens, hue, cvd }: SpecimenProps) {
       </div>
 
       {/* Form input + checkbox */}
-      <form className="pv-form" onSubmit={(e) => e.preventDefault()}>
+      <form className="pv-form" aria-label={(mode === "light" ? "Light" : "Dark") + " specimen settings"} onSubmit={(e) => e.preventDefault()}>
         <label htmlFor={inputId} className="pv-label">Export webhook</label>
         <div className="pv-input-row">
           <input
@@ -99,7 +99,7 @@ function Specimen({ mode, tokens, hue, cvd }: SpecimenProps) {
       </form>
 
       {/* Alerts */}
-      <div className="pv-alerts" role="region" aria-label="Status alerts">
+      <div className="pv-alerts" role="group" aria-label="Status alerts">
         <div className="pv-alert pv-alert-ok">
           <strong>Pass</strong>
           <span>Body copy meets AAA</span>
@@ -119,13 +119,13 @@ function Specimen({ mode, tokens, hue, cvd }: SpecimenProps) {
         <div className="pv-chart-box">
           <div className="pv-subhead">
             <span>Series contrast</span>
-            <span className="pv-legend-dots">
+            <span className="pv-legend-dots" aria-hidden="true">
               <i style={{ background: "var(--pv-chart-1)" }} />
               <i style={{ background: "var(--pv-chart-3)" }} />
               <i style={{ background: "var(--pv-chart-4)" }} />
             </span>
           </div>
-          <svg className="pv-chart" viewBox="0 0 180 76" role="img" aria-label="Four-quarter bar comparison">
+          <svg className="pv-chart" viewBox="0 0 180 76" role="img" aria-label={(mode === "light" ? "Light" : "Dark") + " theme: four-quarter bar comparison. " + CHART_BARS.map((b) => b.label + " " + b.h1 + " and " + b.h2).join("; ")}>
             {CHART_BARS.map((b, i) => {
               const x = 10 + i * 44;
               const h1 = (b.h1 / 100) * 52;
@@ -142,10 +142,11 @@ function Specimen({ mode, tokens, hue, cvd }: SpecimenProps) {
         </div>
 
         <table className="pv-table">
+          <caption className="sr-only">{mode === "light" ? "Light" : "Dark"} theme colors</caption>
           <thead>
             <tr>
-              <th>Token</th>
-              <th>Hex</th>
+              <th scope="col">Token</th>
+              <th scope="col">Hex</th>
             </tr>
           </thead>
           <tbody>
@@ -196,7 +197,7 @@ export default function ThemePreview(props: {
         </span>
       </header>
 
-      <div className="cvd-toolbar" role="region" aria-label="Color vision deficiency simulation">
+      <div className="cvd-toolbar" role="group" aria-label="Color vision deficiency simulation">
         <div className="cvd-pills" role="group" aria-label="Vision simulation mode">
           {CVD_TYPES.map((t) => (
             <button
