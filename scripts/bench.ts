@@ -23,6 +23,9 @@ import { gamutMapOklch, inGamutOklch } from "../src/engine/gamut";
 import { simulateCvd } from "../src/engine/cvd";
 import { contrastMatrix, generateRamp } from "../src/engine/palette";
 import { buildThemeTokens } from "../src/engine/theme";
+import { buildExportTokens, exportTokens, serializeTokens, EXPORT_FORMATS } from "../src/engine/export";
+import { deltaEOK, oklchToOklab } from "../src/engine/color";
+import { parseOklch } from "../src/engine/parse";
 
 const out: string[] = [];
 const log = (s = "") => {
@@ -177,6 +180,49 @@ log();
   }
   log(`Of ${SAMPLE} high-chroma OKLCH samples, ${n} were outside sRGB. After mapping, ${outside} results were still outside sRGB (tolerance 1e-6).`);
   log(`Lightness change from mapping: max |ΔL| ${maxDL.toFixed(4)}. deltaEOK from the requested color: mean ${(sumDE / n).toFixed(4)}, max ${maxDE.toFixed(4)}.`);
+}
+
+// Token export
+log();
+log("## Token export throughput");
+log();
+log("| operation | ops/sec | ns/op |");
+log("|---|---|---|");
+const exportSets = ramps.slice(0, 32).map(buildExportTokens);
+for (const f of EXPORT_FORMATS) {
+  measure("exportTokens, " + f.label + " (light + dark, from ramp)", 500, (i) =>
+    exportTokens(ramps[i % exportSets.length]!, { format: f.id, theme: "both" }).content.length);
+  measure("serializeTokens, " + f.label + " (light + dark, prepared tokens)", 2_000, (i) =>
+    serializeTokens(exportSets[i % exportSets.length]!, { format: f.id, theme: "both" }).content.length);
+}
+const parseValues = exportSets.flatMap((s) => [...s.light, ...s.dark].map((t) => t.oklch));
+measure("parseOklch (exported value)", 500_000, (i) => parseOklch(parseValues[i % parseValues.length]!)!.L);
+
+{
+  let count = 0;
+  let index = 0;
+  let maxError = 0;
+  let exactHex = 0;
+  for (let s = 0; s < exportSets.length; s++) {
+    const ramp = ramps[s]!;
+    for (const [i, c] of [...ramp.colors, ...ramp.colors].entries()) {
+      const token = i < ramp.colors.length
+        ? exportSets[s]!.light[i]!
+        : exportSets[s]!.dark[i - ramp.colors.length]!;
+      const back = parseOklch(token.oklch)!;
+      maxError = Math.max(maxError, deltaEOK(oklchToOklab(c.oklch), oklchToOklab(back)));
+      count++;
+    }
+    for (const mode of ["light", "dark"] as const) {
+      for (const t of exportSets[s]![mode]) {
+        const back = parseOklch(t.oklch)!;
+        if (formatHex(oklchToSrgb(back)) === t.hex) exactHex++;
+        index++;
+      }
+    }
+  }
+  log();
+  log("Exported OKLCH round trip over " + exportSets.length + " deterministic ramps (light + dark): maximum deltaEOK across " + count + " ramp values " + maxError.toExponential(3) + ". " + exactHex + " of " + index + " parsed token values convert directly back to the exact exported hex.");
 }
 
 // Bundle size
