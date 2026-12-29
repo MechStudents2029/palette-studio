@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { wcagContrast } from "../engine/contrast";
+import { parseHex } from "../engine/color";
 import { formatHex, formatOklch } from "../engine/color";
 import { wcagLevel } from "../engine/contrast";
 import { CVD_META, simulateCvd, type CvdType } from "../engine/cvd";
@@ -6,6 +8,14 @@ import type { Ramp } from "../engine/palette";
 
 const fmtRatio = (r: number) => `${r.toFixed(2)}:1`;
 const fmtLc = (lc: number) => (Math.abs(lc) < 0.05 ? "0.0" : lc.toFixed(1));
+
+/** Pick the swatch label color with the higher measured WCAG contrast. */
+function readableInk(hex: string): string {
+  const bg = parseHex(hex)!.rgb;
+  return wcagContrast(parseHex("#000000")!.rgb, bg) >= wcagContrast(parseHex("#ffffff")!.rgb, bg)
+    ? "#000000"
+    : "#ffffff";
+}
 
 export default function RampStrip(props: {
   ramp: Ramp;
@@ -16,6 +26,7 @@ export default function RampStrip(props: {
   const { ramp, nearest, cvd = "none", severity = 1 } = props;
   const [selected, setSelected] = useState<number | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
   const active = selected ?? nearest;
   const inspected = hovered ?? active;
@@ -31,11 +42,11 @@ export default function RampStrip(props: {
     <section className="panel ramp" aria-labelledby="ramp-title">
       <header className="panel-head">
         <h2 id="ramp-title">Tonal ramp</h2>
-        <span className="panel-note">11 steps · hue {ramp.hue.toFixed(1)}° · peak C {ramp.peakChroma.toFixed(3)}</span>
+        <span className="panel-note">11 steps · hue {ramp.peakChroma < 1e-6 ? "undefined" : ramp.hue.toFixed(1) + "°"} · peak C {ramp.peakChroma.toFixed(3)}</span>
       </header>
 
       {/* Live hover / focus inspector */}
-      <div className={`inspector-bar ${hovered !== null ? "is-hovering" : ""}`} aria-live="polite">
+      <div className={`inspector-bar ${hovered !== null ? "is-hovering" : ""}`}>
         <div className="inspector-chips">
           <span className="inspector-chip" style={{ background: h.hex }} aria-hidden="true" />
           {hSimHex && (
@@ -47,7 +58,7 @@ export default function RampStrip(props: {
         </span>
         <code className="inspector-val">{h.hex}{hSimHex ? ` → ${hSimHex}` : ""}</code>
         <code className="inspector-val">
-          L {h.oklch.L.toFixed(3)} · C {h.oklch.C.toFixed(3)} · h {h.oklch.h.toFixed(1)}°
+          L {h.oklch.L.toFixed(3)} · C {h.oklch.C.toFixed(3)} · h {h.oklch.C < 1e-6 ? "undefined" : h.oklch.h.toFixed(1) + "°"}
         </code>
         <span className="inspector-contrast">
           W <strong>{h.wcagOnWhite.toFixed(1)}:1</strong> · B <strong>{h.wcagOnBlack.toFixed(1)}:1</strong> · Lc {fmtLc(h.apcaOnWhite)}/{fmtLc(h.apcaOnBlack)}
@@ -56,8 +67,9 @@ export default function RampStrip(props: {
 
       <div
         className="ramp-strip"
-        role="group"
+        role="toolbar"
         aria-label="Ramp steps"
+        aria-describedby="ramp-keyboard-help"
         onMouseLeave={() => setHovered(null)}
       >
         {ramp.colors.map((s, i) => {
@@ -66,16 +78,35 @@ export default function RampStrip(props: {
           return (
             <button
               key={s.step}
+              ref={(el) => { buttons.current[i] = el; }}
               type="button"
+              tabIndex={i === active ? 0 : -1}
+              onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => {
+                if (e.altKey || e.ctrlKey || e.metaKey) return;
+                const last = ramp.colors.length - 1;
+                let next: number;
+                switch (e.key) {
+                  case "ArrowRight":
+                  case "ArrowDown": next = Math.min(last, i + 1); break;
+                  case "ArrowLeft":
+                  case "ArrowUp": next = Math.max(0, i - 1); break;
+                  case "Home": next = 0; break;
+                  case "End": next = last; break;
+                  default: return;
+                }
+                e.preventDefault();
+                setSelected(next);
+                buttons.current[next]?.focus();
+              }}
               className={`swatch ${i === active ? "is-active" : ""} ${i === hovered ? "is-hovered" : ""}`}
-              style={{ background: s.hex, color: s.oklch.L > 0.62 ? "#141414" : "#fafafa" }}
+              style={{ background: s.hex, color: readableInk(s.hex) }}
               aria-pressed={i === active}
               aria-label={label}
               onClick={() => setSelected(i)}
               onMouseEnter={() => setHovered(i)}
               onFocus={() => {
                 setSelected(i);
-                setHovered(i);
+                setHovered(null);
               }}
               onBlur={() => setHovered(null)}
             >
@@ -98,13 +129,14 @@ export default function RampStrip(props: {
         })}
       </div>
 
+      <p id="ramp-keyboard-help" className="sr-only">Use arrow keys, Home or End to inspect ramp steps.</p>
       <div className="legend" aria-hidden="true">
         <span><i className="dot in" /> in sRGB as requested</span>
         <span><i className="dot out" /> requested chroma exceeded sRGB, mapped with CSS Color 4</span>
         {cvdActive && <span><i className="dot sim" /> bottom band shows {CVD_META[cvd].shortLabel} {Math.round(severity * 100)}%</span>}
       </div>
 
-      <div className="readout" aria-live="polite">
+      <div className="readout">
         <div className="readout-color">
           <span className="readout-chip" style={{ background: c.hex }} aria-hidden="true" />
           <div>
@@ -137,7 +169,7 @@ export default function RampStrip(props: {
         </dl>
       </div>
 
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Ramp step values" tabIndex={0}>
         <table className="steps-table">
           <caption>Every step against white and black</caption>
           <thead>

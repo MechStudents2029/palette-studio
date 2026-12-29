@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import ExportPanel from "./components/ExportPanel";
 import ContrastMatrix from "./components/ContrastMatrix";
 import RampStrip from "./components/RampStrip";
 import SeedPicker from "./components/SeedPicker";
@@ -27,6 +28,8 @@ export default function App() {
   const [cvd, setCvd] = useState<CvdType>("none");
   const [severity, setSeverity] = useState<number>(1);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [shortcutsEnabled, setShortcutsEnabled] = useState(true);
+  const shortcutsRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -34,7 +37,12 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return;
+      if (e.key === "Escape" && showShortcuts) {
+        setShowShortcuts(false);
+        shortcutsRef.current?.focus();
+        return;
+      }
+      if (!shortcutsEnabled || e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return;
       const key = e.key.toLowerCase();
       if (key === "t") {
         e.preventDefault();
@@ -48,13 +56,11 @@ export default function App() {
       } else if (e.key === "?") {
         e.preventDefault();
         setShowShortcuts((s) => !s);
-      } else if (e.key === "Escape") {
-        setShowShortcuts(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [shortcutsEnabled, showShortcuts]);
 
   const ramp = useMemo(() => generateRamp(seed), [seed]);
   const nearest = useMemo(() => nearestStepIndex(ramp), [ramp]);
@@ -68,20 +74,24 @@ export default function App() {
           <p className="wordmark">palette<span>-</span>studio</p>
           <p className="masthead-meta">v0.2.0 · Day 2 · CVD &amp; live preview</p>
           <div className="masthead-actions">
+            <a className="masthead-export" href="#export">Export tokens <span aria-hidden="true">↓</span></a>
             <button
+              ref={shortcutsRef}
               type="button"
               className="theme-toggle"
               onClick={() => setShowShortcuts((s) => !s)}
               aria-expanded={showShortcuts}
+              aria-controls="keyboard-shortcuts"
+              aria-keyshortcuts="?"
               title="Keyboard shortcuts (?)"
             >
-              <kbd>?</kbd> Keys
+              <kbd aria-hidden="true">?</kbd> Keyboard shortcuts
             </button>
             <button
               type="button"
               className="theme-toggle"
               onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-              aria-pressed={theme === "dark"}
+              aria-keyshortcuts={shortcutsEnabled ? "T" : undefined}
               title="Toggle studio theme (T)"
             >
               <span aria-hidden="true">{theme === "light" ? "◐" : "◑"}</span>
@@ -90,18 +100,23 @@ export default function App() {
           </div>
         </div>
         {showShortcuts && (
-          <div className="shortcuts-bar" role="region" aria-label="Keyboard shortcuts">
+          <div className="shortcuts-bar" id="keyboard-shortcuts" role="region" aria-label="Keyboard shortcuts">
             <div className="shortcuts-inner">
               <span><kbd>T</kbd> Toggle studio light/dark</span>
               <span><kbd>C</kbd> Cycle CVD simulation</span>
               <span><kbd>0</kbd> Reset CVD to Normal</span>
               <span><kbd>↑</kbd><kbd>↓</kbd> / <kbd>←</kbd><kbd>→</kbd> / <kbd>[</kbd><kbd>]</kbd> Nudge L / H / C on focused seed swatch</span>
+              <span><kbd>←</kbd><kbd>→</kbd> / <kbd>Home</kbd><kbd>End</kbd> Move between ramp steps</span>
+              <label className="shortcut-toggle">
+                <input type="checkbox" checked={shortcutsEnabled} onChange={(e) => setShortcutsEnabled(e.target.checked)} />
+                Enable single-key shortcuts
+              </label>
             </div>
           </div>
         )}
       </header>
 
-      <main id="studio" className="shell">
+      <main id="studio" className="shell" tabIndex={-1}>
         <section className="intro" aria-labelledby="intro-title">
           <p className="kicker">Perceptual color system</p>
           <h1 id="intro-title">Ramps that step evenly,<br />contrast that reads honestly.</h1>
@@ -112,7 +127,7 @@ export default function App() {
           </p>
           <dl className="intro-stats">
             <div><dt>Steps mapped</dt><dd>{mappedCount} / 11</dd></div>
-            <div><dt>Seed hue</dt><dd>{ramp.hue.toFixed(1)}°</dd></div>
+            <div><dt>Seed hue</dt><dd>{seed.C < 1e-6 ? "Undefined" : ramp.hue.toFixed(1) + "°"}</dd></div>
             <div><dt>Vision</dt><dd>{cvd === "none" ? "Normal" : `${CVD_META[cvd].shortLabel} ${Math.round(severity * 100)}%`}</dd></div>
           </dl>
         </section>
@@ -129,6 +144,7 @@ export default function App() {
               onSeverity={setSeverity}
             />
             <ContrastMatrix ramp={ramp} />
+            <ExportPanel ramp={ramp} />
           </div>
         </div>
 

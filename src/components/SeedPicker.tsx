@@ -2,6 +2,8 @@ import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { formatHex, formatOklch, oklchToSrgb, parseHex, srgbToOklch, type OKLCH } from "../engine/color";
 import { CVD_META, simulateCvd, type CvdType } from "../engine/cvd";
 import { gamutMapOklch, inGamutOklch } from "../engine/gamut";
+import { parseColor } from "../engine/parse";
+import { wcagContrast } from "../engine/contrast";
 
 export interface SeedPreset { name: string; hex: string }
 
@@ -49,7 +51,7 @@ function Slider(props: {
         onChange={(e) => props.onChange(Number(e.target.value))}
         style={{ ["--track" as string]: props.track }}
       />
-      <output htmlFor={id} className="num">{props.display}</output>
+      <output htmlFor={id} className="num" aria-live="off">{props.display}</output>
     </div>
   );
 }
@@ -88,16 +90,17 @@ export default function SeedPicker(props: {
 
   const commitHex = (text: string) => {
     setHexText(text);
-    const parsed = parseHex(text);
+    const parsed = parseColor(text);
     if (!parsed) {
       setHexError(text.trim().length > 0);
       return;
     }
     setHexError(false);
-    onSeed(srgbToOklch(parsed.rgb));
+    onSeed(parsed);
   };
 
   const handlePadKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey) return;
     const mult = e.shiftKey ? 5 : 1;
     if (e.key === "ArrowUp") {
       e.preventDefault();
@@ -122,7 +125,11 @@ export default function SeedPicker(props: {
 
   const inGamut = inGamutOklch(seed);
   const raw = oklchToSrgb(seed);
-  const ink = seed.L > 0.62 ? "#111" : "#fff";
+  const bestInk = (hex: string) => {
+    const rgb = parseHex(hex)!.rgb;
+    return wcagContrast(parseHex("#000000")!.rgb, rgb) >= wcagContrast(parseHex("#ffffff")!.rgb, rgb) ? "#000000" : "#ffffff";
+  };
+  const ink = bestInk(shown);
 
   return (
     <section className="panel seed" aria-labelledby="seed-title">
@@ -136,21 +143,22 @@ export default function SeedPicker(props: {
         style={{ background: shown, color: ink }}
         tabIndex={0}
         role="group"
-        aria-label="Seed color pad. Arrow up and down nudge lightness, arrow left and right nudge hue, brackets nudge chroma. Hold Shift for larger steps."
+        aria-label={"Seed color pad, " + shown}
+        aria-describedby={hexId + "-pad"}
         onKeyDown={handlePadKeyDown}
       >
         <span className="seed-preview-hex">{shown}</span>
         {simHex && (
           <span
             className="seed-sim-badge"
-            style={{ background: simHex, color: seed.L > 0.62 ? "#111" : "#fff" }}
+            style={{ background: simHex, color: bestInk(simHex) }}
             title={`Simulated under ${CVD_META[cvd].label}`}
           >
             {CVD_META[cvd].shortLabel} {simHex}
           </span>
         )}
       </div>
-      <p className="seed-kbd-hint">
+      <p className="seed-kbd-hint" id={hexId + "-pad"}><span className="sr-only">Arrow up and down nudge lightness, arrow left and right nudge hue, brackets nudge chroma. Hold Shift for larger steps.</span>
         Focus swatch: <kbd>↑</kbd><kbd>↓</kbd> L · <kbd>←</kbd><kbd>→</kbd> H · <kbd>[</kbd><kbd>]</kbd> C · <kbd>Shift</kbd> ×5
       </p>
       <p className="seed-css"><code>{formatOklch(seed)}</code></p>
@@ -162,21 +170,30 @@ export default function SeedPicker(props: {
 
       <Slider label="Lightness" symbol="L" min={0} max={1} step={0.001} value={seed.L} display={`${(seed.L * 100).toFixed(1)}%`} onChange={(L) => onSeed({ ...seed, L })} track={axisGradient(seed, "L")} />
       <Slider label="Chroma" symbol="C" min={0} max={0.37} step={0.001} value={Math.min(seed.C, 0.37)} display={seed.C.toFixed(3)} onChange={(C) => onSeed({ ...seed, C })} track={axisGradient(seed, "C")} />
-      <Slider label="Hue" symbol="h" min={0} max={359.9} step={0.1} value={seed.h} display={`${seed.h.toFixed(1)}°`} onChange={(h) => onSeed({ ...seed, h })} track={axisGradient(seed, "h", 18)} disabled={seed.C < 1e-4} />
+      <Slider label="Hue" symbol="h" min={0} max={359.9} step={0.1} value={seed.h} display={seed.C < 1e-6 ? "undefined" : seed.h.toFixed(1) + "°"} onChange={(h) => onSeed({ ...seed, h })} track={axisGradient(seed, "h", 18)} disabled={seed.C < 1e-4} />
 
       <div className="hex-field">
-        <label htmlFor={hexId}>Hex</label>
+        <label htmlFor={hexId}>Color</label>
         <input
           id={hexId}
           type="text"
           value={hexText}
           spellCheck={false}
           autoComplete="off"
+          autoCapitalize="none"
           aria-invalid={hexError}
+          aria-describedby={hexId + "-hint"}
           onChange={(e) => commitHex(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setHexText(shown);
+              setHexError(false);
+            }
+          }}
         />
-        <span className={`hint ${hexError ? "error" : ""}`}>
-          {hexError ? "Expected #rgb or #rrggbb" : "Converts through linear sRGB → OKLab"}
+        <span id={hexId + "-hint"} className={hexError ? "hint error" : "hint"}>
+          {hexError ? "Invalid color. The previous seed is unchanged. " : ""}
+          Use hex, oklch(…) or color(display-p3 …).
         </span>
       </div>
 
@@ -188,6 +205,9 @@ export default function SeedPicker(props: {
               key={p.name}
               type="button"
               className="preset"
+
+              aria-pressed={shown === p.hex}
+              aria-label={p.name + ", " + p.hex}
               onClick={() => {
                 const parsed = parseHex(p.hex);
                 if (parsed) onSeed(srgbToOklch(parsed.rgb));

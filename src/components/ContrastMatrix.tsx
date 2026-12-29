@@ -29,7 +29,7 @@ export default function ContrastMatrix(props: { ramp: Ramp }) {
           ? " WCAG 2 contrast ratio; the grid is symmetric."
           : " APCA Lc is signed and not symmetric: positive means dark text on a lighter background."}
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Contrast matrix values" tabIndex={0}>
         <table className="matrix-table">
           <caption className="sr-only">{mode === "wcag" ? "WCAG contrast ratios" : "APCA lightness contrast"} between ramp steps</caption>
           <thead>
