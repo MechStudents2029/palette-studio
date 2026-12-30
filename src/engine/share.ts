@@ -5,6 +5,9 @@
 import type { OKLCH } from "./color";
 import { CVD_TYPES, type CvdType } from "./cvd";
 import { normalizeHue } from "./parse";
+
+/** Preserve canonical hues exactly; only wrap values outside [0, 360). */
+const canonicalHue = (h: number): number => (h >= 0 && h < 360 ? (h === 0 ? 0 : h) : normalizeHue(h));
 import { HARMONIES, type Harmony } from "./showcase";
 
 export interface SharedState {
@@ -29,7 +32,7 @@ export function encodeSharedState(state: SharedState, existingSearch = ""): stri
   const { seed } = state;
   const values: Record<(typeof KEYS)[number], string> = {
     v: "1",
-    seed: [seed.L, seed.C, normalizeHue(seed.h)].map(String).join(","),
+    seed: [seed.L, seed.C, canonicalHue(seed.h)].map(String).join(","),
     theme: state.theme,
     cvd: state.cvd,
     severity: String(state.severity),
@@ -85,7 +88,7 @@ export function decodeSharedState(search: string, fallback: SharedState): Decode
   return {
     kind: "ok",
     state: {
-      seed: { L, C, h: normalizeHue(h) },
+      seed: { L, C, h: canonicalHue(h) },
       theme,
       poster,
       cvd: cvd as CvdType,
