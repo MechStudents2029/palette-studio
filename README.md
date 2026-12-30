@@ -2,7 +2,9 @@
 
 Perceptual OKLCH/OKLab color system and accessible theme studio: from-scratch color math, CSS Color 4 gamut mapping, WCAG 2 and APCA contrast, and perceptually even tonal ramps with a live studio UI.
 
-**v0.3.0 · Day 3.** Vite + React + TypeScript (strict) + Vitest. No color libraries; every conversion is plain TypeScript written from the published matrices and specifications.
+**[Live demo](https://palette-studio-swart.vercel.app)**
+
+**v0.4.0 · Day 4.** Vite + React + TypeScript (strict) + Vitest. No color libraries; every conversion is plain TypeScript written from the published matrices and specifications.
 
 ## The color pipeline
 
@@ -233,10 +235,51 @@ Ramp steps are serialized from the gamut-mapped OKLCH color. Semantic colors are
 
 The seed field accepts hex, `oklch()`, `color(display-p3 …)` and `color(srgb …)`. `parseColor` returns `null` for invalid or non-finite input. Functional notation only accepts opaque colors; OKLCH lightness is clamped to [0, 1] and negative chroma to 0.
 
+## Showcase and sharing (Day 4)
+
+Try the **[live demo on Vercel](https://palette-studio-swart.vercel.app)**. The opening showcase renders an editorial poster from the current seed, with independent light and dark poster backgrounds. Five OKLCH harmonies are available: tonal, analogous, complementary, split complementary and triadic. The poster and its harmony swatches follow the selected color vision simulation. Download the poster as SVG, copy the harmony as CSS custom properties, or choose a harmony swatch to make it the new seed.
+
+The gallery contains twelve curated palettes in four collections: Earth, Coastal, Editorial and Nocturne. Search or filter the collection, load a palette into the studio, or compare a palette with the current colors.
+
+### Shareable URL state
+
+The address bar updates with `history.replaceState`, so dragging a slider does not fill the browser history. **Share palette** copies the current URL. State is stored in the query string:
+
+```text
+?v=1&seed=0.6,0.14,40&theme=dark&cvd=deutan&severity=0.65&harmony=triadic&poster=light
+```
+
+- `v=1` and `seed` (OKLCH lightness, chroma, hue) are required. Numbers use JavaScript's round-trip representation, preserving the seed without quantizing it to hex.
+- Optional fields are `theme`, `cvd`, `severity`, `harmony` and `poster`.
+- Duplicate, unsupported or invalid parameters reject the whole shared state and show an explanation. Unrelated query parameters are preserved.
+- Everything is encoded in the link itself; no account, database or server API is involved.
+
+### Undo and redo
+
+The studio keeps up to 50 palette edits. Continuous slider edits separated by no more than 450 ms are grouped into one step. Use the Undo and Redo buttons or Ctrl/⌘+Z; Ctrl/⌘+Shift+Z redoes. Text inputs retain their own undo behavior.
+
+### Design system
+
+- **Typography:** a system serif stack for editorial headings, a system sans-serif stack for controls and body text, and monospace tabular figures for color values. No web fonts are downloaded.
+- **Studio tokens:** [src/styles/tokens.css](src/styles/tokens.css) defines warm paper and dark neutral surfaces, ink levels, hairlines and focus colors for both studio themes. Component layouts are in `src/styles/studio.css`, `export.css` and `showcase.css`.
+- **Generated colors:** pure engine functions produce tonal ramps, semantic light/dark themes and showcase harmonies. Showcase colors are gamut-mapped to sRGB, optionally simulated for color vision deficiency, and labeled with black or white text according to measured WCAG contrast.
+- **Controls:** gallery and harmony controls are native buttons with `aria-pressed`; copy and download results use polite status messages. If clipboard access fails, a selectable text field provides manual copying.
+- **Responsive layout:** the hero becomes a single column on narrow screens and the four-column gallery reduces to two columns, or one on very small screens. Motion is disabled when reduced motion is preferred.
+
+### Day 4 limitations
+
+- Harmony colors are a separate showcase composition at fixed lightness levels. The main ramp, theme preview and token export panel continue to use the primary seed; copy the harmony CSS or promote a harmony swatch to another seed to work with those additional colors.
+- Shared links store the palette in plain text in the URL. Anyone with the link can read it.
+- Undo history and the gallery comparison are not persisted across reloads. Reset restores the default studio settings; only its seed and harmony change can be undone.
+- Downloaded SVG posters use fonts available on the viewer's system, so lettering can differ slightly between devices. The poster is an sRGB asset.
+- There is still no automatic search for a color that meets a target contrast ratio.
+
+Run `npm run bench:day4` to measure these features. Results are in [docs/benchmarks-day4.md](docs/benchmarks-day4.md). In the recorded Day 4 production build, JavaScript was 290,960 bytes (91,362 bytes gzip) and CSS was 36,189 bytes (7,469 bytes gzip).
+
 ## Accessibility decisions
 
 - **Focus visibility:** keyboard focus uses a two-part ring or an outline with a contrasting gap. Ramp swatches use inset rings so the mobile scrolling strip does not clip the indicator. Forced-colors mode gets system-colored focus outlines.
-- **Keyboard reachability:** the ramp is one Tab stop; arrow keys, Home and End move between steps. Export formats are tabs controlled with arrow keys, Home and End, and theme choices are native radio buttons. Scrollable tables and the exported code are focusable, named regions. The skip link moves focus to the main content.
+- **Keyboard reachability:** the ramp is one Tab stop; arrow keys, Home and End move between steps. Export formats are tabs controlled with arrow keys, Home and End, and theme choices are native radio buttons. Scrollable tables and the exported code are focusable, named regions. The skip link moves focus to the studio editor.
 - **Shortcut control:** single-key shortcuts are ignored while typing and can be turned off in the Keyboard shortcuts panel (WCAG 2.1.4). Escape closes that panel and returns focus to its button.
 - **Names and descriptions:** the color input and token prefix are linked to their help and error text. Presets expose their selected state. Swatch labels use black or white, whichever has the higher WCAG contrast.
 - **Announcements:** a polite status region announces successful copies and downloads, and copy failures with instructions for manual copying. The hover inspector is no longer a live region, because it changes too often; each focused swatch already has a descriptive label.
@@ -335,10 +378,11 @@ Throughput is the median of 5 runs on a shared machine, so treat it as indicativ
 ```bash
 npm ci
 npm run dev        # studio at http://localhost:5173
-npm test           # Vitest (143 tests)
+npm test           # Vitest (187 tests)
 npm run typecheck
 npm run build
-npm run bench      # prints the benchmark tables above
+npm run bench      # prints the core engine benchmark tables
+npm run bench:day4 # showcase, sharing and current production bundle
 ```
 
 ## Project layout
@@ -352,11 +396,17 @@ src/engine/cvd.ts         Machado 2009 linear-sRGB CVD matrices + achromatopsia
 src/engine/theme.ts       semantic light/dark theme token derivation + CVD routing
 src/engine/parse.ts       hex, OKLCH, sRGB and Display P3 color input parsing
 src/engine/export.ts      CSS custom properties and Tailwind token export
-src/components/           SeedPicker, RampStrip, ThemePreview, ContrastMatrix, ExportPanel
-src/styles/               tokens.css (light/dark), studio.css, export.css
-tests/                    Vitest suites (color, gamut, contrast, palette, cvd, theme, export, edge cases)
+src/engine/showcase.ts    curated gallery and OKLCH harmonies
+src/engine/share.ts       versioned URL state encoding and validation
+src/engine/history.ts     bounded palette undo/redo history
+src/components/           SeedPicker, RampStrip, ThemePreview, ContrastMatrix, ExportPanel,
+                          Poster, ShowcaseHero, PaletteGallery
+src/styles/               tokens.css (light/dark), studio.css, export.css, showcase.css
+tests/                    Vitest suites (color, gamut, contrast, palette, cvd, theme, export, edge cases, showcase)
 scripts/bench.ts          benchmark harness
+scripts/bench-day4.ts     Day 4 benchmark harness
 docs/benchmarks.md        measured benchmark output
+docs/benchmarks-day4.md   Day 4 measured benchmark output
 ```
 
 ## Tradeoffs and limitations
@@ -375,7 +425,9 @@ docs/benchmarks.md        measured benchmark output
 - [x] **Day 1**: color math (sRGB, linear, OKLab, OKLCH, Display P3, hex), CSS Color 4 gamut mapping, WCAG 2 and APCA contrast, 11-step tonal ramps, contrast matrix, Day 1 studio UI, tests, CI, measured benchmarks.
 - [x] **Day 2**: Machado 2009 CVD simulation (protan/deutan/tritan at adjustable severity + achromatopsia), side-by-side light & dark editorial multi-component live preview driven by CSS variables, hover swatch inspector, keyboard ergonomics, smooth transitions, tests and benchmarks.
 - [x] **Day 3**: CSS custom properties and Tailwind token export, color input parsing, accessibility polish and edge-case tests.
-- [ ] **Day 4**: published demo; later work includes target-contrast search and shareable URL state.
+- [x] **Day 4**: [published demo](https://palette-studio-swart.vercel.app), editorial poster showcase, curated palette gallery and comparison, undo/redo, and shareable URL state.
+
+Possible future work: target-contrast search.
 
 ## License
 
