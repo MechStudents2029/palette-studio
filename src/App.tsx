@@ -198,7 +198,7 @@ export default function App() {
       <header className="masthead">
         <div className="masthead-inner">
           <p className="wordmark">palette<span>-</span>studio</p>
-          <p className="masthead-meta">v0.3.0 · Day 4 · Showcase &amp; sharing</p>
+          <p className="masthead-meta">v0.4.0 · Day 4 · Showcase &amp; sharing</p>
           <div className="masthead-actions">
             <SectionLink id="gallery" className="masthead-export" onNavigate={navigate}>Gallery</SectionLink>
             <SectionLink id="seed-editor" className="masthead-export" onNavigate={navigate}>Studio</SectionLink>

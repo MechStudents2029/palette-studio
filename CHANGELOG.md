@@ -2,6 +2,21 @@
 
 All notable changes to palette-studio are documented here.
 
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- Editorial hero poster with five OKLCH harmonies, independent light/dark backgrounds, color vision simulation, harmony CSS copying and SVG download.
+- Searchable gallery of twelve palettes in four collections, with comparison against the current palette.
+- Versioned, validated URL sharing for palette and studio settings.
+- Bounded undo/redo for seed and harmony changes.
+- Published [live demo](https://palette-studio-swart.vercel.app) on Vercel.
+- Tests covering URL state, gallery harmonies and history (187 tests total), plus Day 4 benchmarks.
+
+### Changed
+
+- Root skip link now moves directly to the studio editor; section navigation focuses its destination and respects reduced motion.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
